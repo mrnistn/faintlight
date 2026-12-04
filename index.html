@@ -7,10 +7,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* VOICE: warm, unhurried, a late-night jazz set that runs into dawn — trivia about the answers nobody else finds
+/* VOICE: warm, unhurried, a late-night jazz set that runs into dawn \2014  trivia about the answers nobody else finds
    IDEA: a sunrise you earn; every answer is a star, and the better you score the higher the sun climbs over the hills
    PICTURE: a live dawn sky with hills, a rising sun, fading night stars, the prompt, the countdown ring and your constellation
-   COLOUR and TYPE: one dawn palette in both themes — plum night, rose and apricot horizon, sun gold accent; Syne titles, Outfit text
+   COLOUR and TYPE: one dawn palette in both themes \2014  plum night, rose and apricot horizon, sun gold accent; Syne titles, Outfit text
    LAYOUT: title row with run stats and the jazz switch, the sky as the board, answer bar beneath, result and summary cards below */
 :root{color-scheme:dark;--bg:#1b1030;--sky:#241338;--ink:#fff4ec;--dim:#e3c6cf;--line:rgba(255,206,180,.2);--cyan:#ffc36b;--rose:#ff8a8a;--gold:#ffc36b;--panel:rgba(31,15,40,.8)}
 *{box-sizing:border-box;min-width:0}
@@ -80,7 +80,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .chs{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px 18px}
 .chs li{display:grid;grid-template-columns:22px 1fr;gap:10px;align-items:start;font-size:15px;line-height:1.35}
 .chs li::before{content:"";width:18px;height:18px;border-radius:50%;border:2px solid var(--line);margin-top:1px}
-.chs li.ok::before{content:"✓";display:grid;place-items:center;font:700 12px Outfit,sans-serif;color:#2a1230;background:var(--gold);border-color:var(--gold)}
+.chs li.ok::before{content:"\2713 ";display:grid;place-items:center;font:700 12px Outfit,sans-serif;color:#2a1230;background:var(--gold);border-color:var(--gold)}
 .chs small{display:block;color:var(--dim);font-size:13.5px}
 .sub{margin-top:14px;font:600 15px Outfit,sans-serif;background:rgba(30,10,40,.6);color:var(--gold);padding:5px 14px;border-radius:999px}
 .sub:empty{display:none}
@@ -110,7 +110,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 </div>
 
 <form id="f" autocomplete="off">
-  <input id="ans" placeholder="Type an answer…" aria-label="Your answer" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="60" disabled>
+  <input id="ans" placeholder="Type an answer&#x2026;" aria-label="Your answer" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="60" disabled>
   <button class="go" id="submit" type="submit" disabled>Answer</button>
   <button type="button" id="pass" disabled>Pass</button>
 </form>
@@ -184,7 +184,7 @@ const BANK=[
 ["A river","nile;amazon;mississippi;thames;yangtze;missouri;danube;rhine;ganges;colorado;hudson;seine;rio grande;volga;ohio;mekong;tigris;euphrates;jordan;yellow river|huang he;st lawrence|saint lawrence;columbia;congo;niger;zambezi;tennessee;potomac;delaware;indus;tiber;loire;elbe;po;murray;orinoco;yukon;mackenzie;arkansas;snake;shannon;brahmaputra;ob;yenisei;lena;amur;dnieper;don;oder|odra;vistula;rhone;douro;tagus;ebro;guadalquivir;severn;tyne;liffey;clyde;limpopo;orange;okavango;senegal;irrawaddy;salween;chao phraya;red river;pearl river;sepik;fly;darling;waikato;parana;uruguay;magdalena;sao francisco;rio negro;madeira;purus;xingu;tocantins;fraser;nelson;churchill;suwannee;chattahoochee;shenandoah;willamette"],
 ["A dance style","ballet;hip hop;salsa;tap;jazz;tango;waltz;breakdancing|breaking;swing;ballroom;contemporary;line dancing;square dance;cha cha;foxtrot;samba;belly dance;flamenco;irish dance|irish step dance;disco;rumba;polka;bachata;merengue;mambo;krump;twerking;charleston;lindy hop;moonwalk;macarena;hula;bollywood;kathak;bharatanatyam;capoeira;quickstep;paso doble;jive;voguing|vogue;popping;locking;tutting;house;shuffle;clogging;morris dance;ceilidh;highland dance;haka;kizomba;zouk;forro;lambada;cumbia;kuduro;dabke;horah|hora;sirtaki;hopak;tarantella;sardana;jota;bolero;mazurka;polonaise;minuet;gavotte;pavane;galliard;cakewalk;shimmy;butoh;odissi;kuchipudi;bon odori;cancan;tinikling;pantsula;gumboot dance"]
 ];
-const norm=s=>s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/&/g," and ").replace(/[^a-z0-9+#]+/g," ").trim().replace(/^(the|a|an) /,"").replace(/(?<=\w{3})s$/,"");
+const norm=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/&/g," and ").replace(/[^a-z0-9+#]+/g," ").trim().replace(/^(the|a|an) /,"").replace(/(?<=\w{3})s$/,"");
 const cats=BANK.map(([p,s])=>{
   const seen=new Set();const items=[];
   for(const raw of s.split(";")){const forms=raw.split("|").map(x=>x.trim()).filter(Boolean);const keys=forms.map(norm);if(keys.some(k=>seen.has(k)))continue;keys.forEach(k=>seen.add(k));items.push({name:forms[0],keys})}
@@ -207,7 +207,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 const store={get(){try{return JSON.parse(localStorage.getItem("faintlight")||"{}")}catch(e){return{}}},set(v){try{localStorage.setItem("faintlight",JSON.stringify(v))}catch(e){}}};
 let life=Object.assign({runs:0,deep:0,used:[],bests:{},played:{},ch:{},mode:"classic",daily:null},store.get());
 if(life.best&&!life.bests.classic)life.bests.classic=life.best;
-$("legend").innerHTML=TIERS.map(t=>`<span><i style="background:${t.c}"></i>${t.n} · ${t.p}</span>`).join("");
+$("legend").innerHTML=TIERS.map(t=>`<span><i style="background:${t.c}"></i>${t.n} \u00b7 ${t.p}</span>`).join("");
 
 // Sky
 const cv=$("cv"),ctx=cv.getContext("2d");let bg=[],W=0,H=0;
@@ -243,7 +243,7 @@ function draw(time=0){
   for(const s of stars){const t=TIERS[s.t],x=s.x*W,y=s.y*H,r=3+s.t*1.4;
     const gl=ctx.createRadialGradient(x,y,0,x,y,r*3.2);gl.addColorStop(0,t.c);gl.addColorStop(1,"rgba(0,0,0,0)");ctx.globalAlpha=.5;ctx.fillStyle=gl;ctx.beginPath();ctx.arc(x,y,r*3.2,0,7);ctx.fill();
     ctx.globalAlpha=1;ctx.fillStyle=t.c;ctx.strokeStyle="rgba(40,15,45,.6)";ctx.lineWidth=1;ctx.beginPath();for(let k=0;k<8;k++){const a=k*Math.PI/4,rr=k%2?r*.45:r*1.6;ctx.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr)}ctx.closePath();ctx.fill();ctx.stroke();
-    if(s.label){const L=s.label.length>20?s.label.slice(0,19)+"…":s.label;ctx.lineWidth=3;ctx.strokeStyle="rgba(40,15,45,.7)";ctx.strokeText(L,x,y+r+16);ctx.fillStyle="#fff4ec";ctx.fillText(L,x,y+r+16)}}
+    if(s.label){const L=s.label.length>20?s.label.slice(0,19)+"\u2026":s.label;ctx.lineWidth=3;ctx.strokeStyle="rgba(40,15,45,.7)";ctx.strokeText(L,x,y+r+16);ctx.fillStyle="#fff4ec";ctx.fillText(L,x,y+r+16)}}
   if(!reduce)requestAnimationFrame(draw);
 }
 const ro=new ResizeObserver(()=>{if(reduce)draw()});ro.observe(cv);
@@ -430,21 +430,21 @@ function endRun(){
   $("round").textContent=`${M.name} finished`;
   $("prompt").textContent=f>=1?"Full sunrise":f>=.66?"Golden hour":f>=.33?"First light":"Still a little dark";
   const sub=M.len?`out of ${M.len*100}`:M.total?`${run.log.filter(l=>l.t>=0).length} answers in ${M.total} seconds`:`${run.log.length} prompts survived`;
-  $("summary").innerHTML=`<div class="big">${run.score}</div><div style="color:var(--dim)">${M.name} · ${sub}${isBest&&prev?" · new best":""}</div>
+  $("summary").innerHTML=`<div class="big">${run.score}</div><div style="color:var(--dim)">${M.name} \u00b7 ${sub}${isBest&&prev?" \u00b7 new best":""}</div>
    ${got.length?`<div class="got">Challenge${got.length>1?"s":""} done: ${got.map(esc).join(", ")}</div>`:""}
    <table>${run.log.map(l=>`<tr><td>${esc(l.p)}</td><td>${l.t>=0?`<span class="dot" style="color:${TIERS[l.t].c};display:inline-block;width:10px;height:10px;margin-right:8px"></span>`:""}${esc(l.a)}</td><td class="n">${l.pts}</td></tr>`).join("")}</table>
    <div class="row">${mode!=="daily"?`<button class="go" id="again">Play again</button>`:""}<button id="modesBtn">Change mode</button><button id="copy">Copy result</button></div>`;
   $("summary").classList.remove("hide");($("again")||$("modesBtn")).focus({preventScroll:true});$("sky").scrollIntoView({block:"start",behavior:reduce?"auto":"smooth"});
   if($("again"))$("again").onclick=startRun;
   $("modesBtn").onclick=()=>{$("summary").classList.add("hide");$("intro").classList.remove("hide");$("intro").scrollIntoView({block:"nearest"})};
-  $("copy").onclick=()=>{const txt=`Faintlight ${M.name}${mode==="daily"?" "+todayKey():""}: ${run.score}\n`+run.log.map(l=>l.t<0?"⚫":["⚪","🌕","🟡","🔵","🟣","🩷"][l.t]).join("");
+  $("copy").onclick=()=>{const txt=`Faintlight ${M.name}${mode==="daily"?" "+todayKey():""}: ${run.score}\n`+run.log.map(l=>l.t<0?"\u26ab":["\u26aa","\ud83c\udf15","\ud83d\udfe1","\ud83d\udd35","\ud83d\udfe3","\ud83e\ude77"][l.t]).join("");
     navigator.clipboard.writeText(txt).then(()=>{$("copy").textContent="Copied"},()=>{$("copy").textContent="Copy blocked"})};
 }
 $("f").addEventListener("submit",e=>{
   e.preventDefault();if(!run||run.busy||$("ans").disabled)return;
   const v=$("ans").value.trim();if(!v)return;
   const c=cur(),it=match(c,v);
-  if(!it){say(`“${v}” isn't on the list for this one. Try another.`,"bad");$("ans").select();return}
+  if(!it){say(`\u201c${v}\u201d isn't on the list for this one. Try another.`,"bad");$("ans").select();return}
   if(run.letter&&norm(v)[0]!==run.letter){say(`${cap(it.name)} fits, but it has to start with ${run.letter.toUpperCase()}.`,"bad");$("ans").select();return}
   finish(it);
 });
