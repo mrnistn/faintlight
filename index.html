@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Faintlight Unlimited</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, unhurried, a late-night jazz set that runs into dawn — trivia about the answers nobody else finds
+   IDEA: a sunrise you earn; every answer is a star, and the better you score the higher the sun climbs over the hills
+   PICTURE: a live dawn sky with hills, a rising sun, fading night stars, the prompt, the countdown ring and your constellation
+   COLOUR and TYPE: one dawn palette in both themes — plum night, rose and apricot horizon, sun gold accent; Syne titles, Outfit text
+   LAYOUT: title row with run stats and the jazz switch, the sky as the board, answer bar beneath, result and summary cards below */
+:root{color-scheme:dark;--bg:#1b1030;--sky:#241338;--ink:#fff4ec;--dim:#e3c6cf;--line:rgba(255,206,180,.2);--cyan:#ffc36b;--rose:#ff8a8a;--gold:#ffc36b;--panel:rgba(31,15,40,.8)}
+*{box-sizing:border-box;min-width:0}
+html{background:#1b1030}
+body{margin:0;background:linear-gradient(180deg,#1b1030 0,#3d1d4f 420px,#7a3560 900px,#b9535f 1300px,#e07a5a 1700px,#f4a261 2100px) no-repeat,#f4a261;color:var(--ink);font:16px/1.55 Outfit,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+main{max-width:980px;margin:0 auto;padding:18px max(4vw,14px) 40px}
+header{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px 20px;margin-bottom:14px}
+header .stats{grid-column:1/-1;order:3}
+@media(min-width:760px){header{grid-template-columns:auto 1fr auto}header .stats{grid-column:auto;order:0;justify-self:end}}
+h1{font:800 clamp(26px,4.2vw,38px)/1.05 Syne,sans-serif;margin:0;letter-spacing:-.01em}
+h1 small{font:500 15px Outfit,sans-serif;color:var(--gold);margin-left:8px;vertical-align:middle}
+.stats{display:flex;gap:18px;color:var(--dim);font-size:14px;flex-wrap:wrap}
+.stats b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.sky{position:relative;border-radius:22px;overflow:hidden;background:var(--sky);border:1px solid var(--line);height:clamp(330px,52vh,460px);box-shadow:0 30px 80px -30px #000}
+.sky canvas{position:absolute;inset:0;width:100%;height:100%}
+.hud{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:22px;pointer-events:none}
+.round{font-size:14px;color:var(--dim);margin-bottom:10px}
+.prompt{font:700 clamp(26px,5vw,44px)/1.08 Syne,sans-serif;text-wrap:balance;max-width:16ch;text-shadow:0 2px 6px rgba(30,10,40,.7),0 2px 30px rgba(30,10,40,.8)}
+.round{text-shadow:0 1px 6px rgba(30,10,40,.8)}.pts,.ring span{text-shadow:0 1px 6px rgba(30,10,40,.8)}
+.ring{position:absolute;top:16px;right:16px;width:64px;height:64px}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring span{position:absolute;inset:0;display:grid;place-items:center;font:700 20px Syne,sans-serif;font-variant-numeric:tabular-nums}
+.pts{position:absolute;top:18px;left:18px;font-size:14px;color:var(--dim);text-align:left}
+.pts b{display:block;font:700 26px Syne,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
+form{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+input{flex:1 1 220px;font:500 18px Outfit,sans-serif;padding:13px 16px;border-radius:14px;border:1px solid var(--line);background:var(--panel);color:var(--ink);min-height:52px}
+input::placeholder{color:#c9a9b5}
+input:focus{outline:2px solid var(--cyan);outline-offset:1px}
+button{font:600 16px Outfit,sans-serif;min-height:52px;padding:0 20px;border-radius:14px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.jz{min-height:44px;padding:0 16px;font-size:15px;display:inline-flex;align-items:center;gap:8px}
+.jz[aria-pressed=true]{background:var(--gold);color:#2a1230;border-color:var(--gold)}
+.eq{display:inline-flex;gap:2px;align-items:flex-end;height:14px}.eq i{width:3px;background:currentColor;height:8px;border-radius:1px}.eq i:nth-child(1){height:6px}.eq i:nth-child(3){height:11px}
+.jz[aria-pressed=true] .eq i{animation:eq .9s ease-in-out infinite alternate}.jz .eq i:nth-child(2){animation-delay:.3s}.jz .eq i:nth-child(3){animation-delay:.6s}
+@keyframes eq{from{height:3px}to{height:14px}}
+.hdr{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+button.go{background:var(--cyan);color:#0d0818;border-color:var(--cyan)}
+button:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
+button:hover:not(:disabled){filter:brightness(1.12)}
+button:disabled,input:disabled{opacity:.45;cursor:not-allowed}
+.sky.idle .ring{opacity:0}.ring{transition:opacity .3s}
+.msg{min-height:26px;margin:10px 2px 0;color:var(--dim);font-size:15px}
+.msg.bad{color:#ffe0a8}
+.card{margin-top:14px;border:1px solid var(--line);border-radius:18px;padding:18px 20px;background:var(--panel);backdrop-filter:blur(8px)}
+.tier{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.dot{width:18px;height:18px;border-radius:50%;flex:none;box-shadow:0 0 16px currentColor;background:currentColor}
+.tier h2{font:700 24px/1.1 Syne,sans-serif;margin:0;flex:1 1 0}
+.tier .p{margin-left:auto;font:700 24px Syne,sans-serif;font-variant-numeric:tabular-nums}
+.ex{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 24px;margin-top:12px;font-size:15px;color:var(--dim)}
+.ex b{color:var(--ink);font-weight:500}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:18px;font-size:13px;color:#fff4ec;background:var(--panel);padding:10px 14px;border-radius:12px;width:fit-content;max-width:100%}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:1px}
+table{width:100%;border-collapse:collapse;margin-top:10px;font-size:15px}
+td{padding:8px 4px;border-top:1px solid var(--line)}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.big{font:800 clamp(40px,8vw,64px)/1 Syne,sans-serif}
+.hide{display:none!important}
+.h{font:700 20px/1.2 Syne,sans-serif;margin:0 0 12px}
+.h span{font:500 15px Outfit,sans-serif;color:var(--dim);margin-left:6px}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,168px),1fr));gap:10px}
+.mode{display:block;text-align:left;padding:12px 14px;min-height:0;height:100%;border-radius:14px;background:rgba(255,255,255,.04);flex:none}
+.mode b{display:block;font:700 17px/1.2 Syne,sans-serif;margin-bottom:4px}
+.mode span{display:block;font:400 14px/1.4 Outfit,sans-serif;color:var(--dim)}
+.mode em{display:block;font:500 13px Outfit,sans-serif;font-style:normal;color:var(--gold);margin-top:8px}
+.mode[aria-checked=true]{border-color:var(--gold);background:rgba(255,195,107,.14);box-shadow:inset 0 0 0 1px var(--gold)}
+.rules{margin:14px 0 0;color:var(--dim);max-width:64ch}
+.chs{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px 18px}
+.chs li{display:grid;grid-template-columns:22px 1fr;gap:10px;align-items:start;font-size:15px;line-height:1.35}
+.chs li::before{content:"";width:18px;height:18px;border-radius:50%;border:2px solid var(--line);margin-top:1px}
+.chs li.ok::before{content:"✓";display:grid;place-items:center;font:700 12px Outfit,sans-serif;color:#2a1230;background:var(--gold);border-color:var(--gold)}
+.chs small{display:block;color:var(--dim);font-size:13.5px}
+.sub{margin-top:14px;font:600 15px Outfit,sans-serif;background:rgba(30,10,40,.6);color:var(--gold);padding:5px 14px;border-radius:999px}
+.sub:empty{display:none}
+.lives{display:flex;gap:5px;margin-top:6px}.lives:empty{display:none}
+.lives i{width:11px;height:11px;border-radius:50%;background:var(--gold);box-shadow:0 0 8px var(--gold)}.lives i.x{background:none;box-shadow:none;border:1.5px solid rgba(255,244,236,.45)}
+.got{margin-top:12px;color:var(--gold);font-weight:500}
+.msg.ok{color:var(--ink)}
+.intro p{margin:6px 0;color:var(--dim);max-width:62ch}
+@media(max-width:600px){.ring{width:52px;height:52px;top:12px;right:12px}.pts{top:12px;left:12px}.pts b{font-size:21px}form input{flex-basis:100%}.stats{gap:4px 12px;font-size:13.5px}.tier h2{font-size:20px}form button,.row button{flex:1}.hud{padding:70px 16px 40px}}
+@media(max-height:560px){main{padding-top:8px}header{margin-bottom:8px}h1{font-size:24px}.sky{height:max(190px,calc(100svh - 96px))}.hud{padding:56px 90px 16px}.prompt{font-size:clamp(22px,4vw,32px)}.sub{margin-top:8px}}
+.sky.kb{height:var(--kbh)!important}.sky.kb .hud{padding-top:50px;padding-bottom:12px}.sky.kb .prompt{font-size:clamp(20px,6vw,30px)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Faintlight <small>Unlimited</small></h1>
+  <div class="stats"><span>Runs <b id="sRuns">0</b></span><span><span id="sBestL">Best</span> <b id="sBest">0</b></span><span>Challenges <b id="sCh">0</b></span></div><button type="button" class="jz" id="jazz" aria-pressed="false"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><span id="jzl">Play jazz</span></button>
+</header>
+
+<div class="sky idle" id="sky">
+  <canvas id="cv"></canvas>
+  <div class="pts">Score<b id="score">0</b><div class="lives" id="lives"></div></div>
+  <div class="ring" id="ring"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" fill="none" stroke="rgba(40,15,45,.55)" stroke-width="5"/><circle id="arc" cx="32" cy="32" r="28" fill="none" stroke="#ffc36b" stroke-width="5" stroke-linecap="round" stroke-dasharray="175.9" stroke-dashoffset="0"/></svg><span id="secs">25</span></div>
+  <div class="hud"><div class="round" id="round">Before dawn</div><div class="prompt" id="prompt">Pick a mode below</div><div class="sub" id="sub"></div></div>
+</div>
+
+<form id="f" autocomplete="off">
+  <input id="ans" placeholder="Type an answer…" aria-label="Your answer" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="60" disabled>
+  <button class="go" id="submit" type="submit" disabled>Answer</button>
+  <button type="button" id="pass" disabled>Pass</button>
+</form>
+<div class="msg" id="msg" aria-live="polite"></div>
+
+<div class="card" id="intro">
+  <h2 class="h">Choose a mode</h2>
+  <div class="modes" id="modes" role="radiogroup" aria-label="Game mode"></div>
+  <p class="rules">One answer per prompt. The most common answers score 10 and the rarest score 100. Wrong guesses cost nothing, so keep trying until the clock runs out. The higher you score, the higher the sun rises.</p>
+  <div class="row"><button class="go" id="start">Start</button></div>
+</div>
+
+<div class="card hide" id="result"></div>
+<div class="card hide" id="summary"></div>
+
+<section class="card" id="chal"><h2 class="h">Challenges<span id="chn"></span></h2><ul class="chs" id="chs"></ul></section>
+<div class="legend" id="legend"></div>
+</main>
+
+<script>
+{
+const TIERS=[
+ {n:"Streetlight",p:10,c:"#8f93ad",d:"Everyone says this one"},
+ {n:"Moonlit",p:20,c:"#e6e0c6",d:"Very common"},
+ {n:"Planet",p:35,c:"#ffcf70",d:"A solid pick"},
+ {n:"Bright star",p:50,c:"#9fe8ff",d:"Off the main road"},
+ {n:"Faint star",p:75,c:"#c89bff",d:"Few people find this"},
+ {n:"Deep field",p:100,c:"#ff7aa8",d:"Almost nobody says this"}];
+// Answers are listed from most to least commonly given. "|" separates accepted spellings.
+const BANK=[
+["A fruit","apple;banana;orange;strawberry;grape;mango;pineapple;watermelon;pear;peach;cherry;blueberry;kiwi|kiwifruit;lemon;raspberry;plum;lime;coconut;cantaloupe;grapefruit;apricot;pomegranate;blackberry;papaya;nectarine;fig;honeydew;cranberry;passion fruit|passionfruit;guava;lychee|litchi;dragon fruit|pitaya;tangerine;clementine;persimmon;date;gooseberry;elderberry;starfruit|carambola;jackfruit;durian;quince;kumquat;mangosteen;rambutan;loquat;feijoa;salak|snake fruit;soursop;cherimoya;medlar;longan;ackee;jabuticaba;cloudberry;mulberry;huckleberry;tamarillo;yuzu;pawpaw;sapodilla"],
+["A country in Africa","egypt;nigeria;south africa;kenya;morocco;ethiopia;ghana;algeria;tanzania;sudan;libya;somalia;uganda;congo|republic of the congo;democratic republic of the congo|drc;zimbabwe;tunisia;madagascar;senegal;rwanda;angola;mozambique;cameroon;zambia;namibia;botswana;mali;ivory coast|cote d ivoire;niger;chad;liberia;sierra leone;malawi;eritrea;south sudan;mauritania;burkina faso;benin;togo;gabon;guinea;lesotho;eswatini|swaziland;burundi;djibouti;gambia;mauritius;seychelles;cape verde|cabo verde;equatorial guinea;guinea bissau;central african republic;comoros;sao tome and principe"],
+["A US state","california;texas;florida;new york;alaska;hawaii;ohio;washington;colorado;nevada;arizona;georgia;michigan;illinois;oregon;utah;maine;montana;virginia;pennsylvania;new jersey;massachusetts;tennessee;louisiana;kentucky;alabama;north carolina;south carolina;idaho;wyoming;minnesota;wisconsin;iowa;kansas;missouri;oklahoma;new mexico;indiana;mississippi;arkansas;nebraska;vermont;new hampshire;connecticut;maryland;west virginia;rhode island;north dakota;south dakota;delaware"],
+["A dog breed","golden retriever;labrador|labrador retriever|lab;german shepherd;poodle;bulldog;beagle;husky|siberian husky;chihuahua;pug;dachshund;corgi;rottweiler;pit bull|pitbull;border collie;boxer;shih tzu;great dane;yorkshire terrier|yorkie;dalmatian;doberman|doberman pinscher;french bulldog;cocker spaniel;pomeranian;australian shepherd;bernese mountain dog;saint bernard;maltese;shiba inu;greyhound;collie;bloodhound;akita;samoyed;whippet;basset hound;jack russell terrier|jack russell;weimaraner;newfoundland;mastiff;bichon frise;cavalier king charles spaniel;vizsla;schnauzer;papillon;afghan hound;irish wolfhound;basenji;borzoi;chow chow;shar pei;leonberger;keeshond;puli;komondor;xoloitzcuintli|xolo;otterhound;lagotto romagnolo;bergamasco;mudi;azawakh;norwegian lundehund"],
+["A vegetable","carrot;broccoli;potato;lettuce;tomato;cucumber;spinach;onion;corn;pea;celery;cauliflower;bell pepper|pepper;green bean;cabbage;zucchini|courgette;asparagus;kale;sweet potato;eggplant|aubergine;mushroom;garlic;brussels sprout;radish;beet|beetroot;squash;pumpkin;artichoke;leek;okra;turnip;parsnip;bok choy;chard|swiss chard;arugula|rocket;fennel;rutabaga|swede;kohlrabi;watercress;endive;shallot;daikon;jicama;celeriac;salsify;romanesco;samphire;fiddlehead;cardoon;sunchoke|jerusalem artichoke;mizuna;nettle;taro;yam;chayote;lotus root"],
+["A planet, moon or dwarf planet in our solar system","mars;jupiter;saturn;earth;venus;mercury;neptune;uranus;pluto;moon|the moon|luna;titan;europa;io;ganymede;callisto;phobos;deimos;enceladus;triton;ceres;charon;eris;makemake;haumea;mimas;miranda;oberon;titania;iapetus;rhea;dione;tethys;hyperion;ariel;umbriel;phoebe;nereid;proteus;amalthea;himalia;sedna;pandora;prometheus;dysnomia;nix;hydra;kerberos;styx;janus;epimetheus;thebe;metis;adrastea"],
+["A Shakespeare play","romeo and juliet;hamlet;macbeth;othello;a midsummer night s dream|midsummer night s dream|a midsummer nights dream;king lear;the tempest|tempest;julius caesar;much ado about nothing;twelfth night;the merchant of venice|merchant of venice;the taming of the shrew|taming of the shrew;as you like it;richard iii|richard the third|richard 3;henry v|henry the fifth|henry 5;antony and cleopatra;the comedy of errors|comedy of errors;the winter s tale|winters tale|the winters tale;titus andronicus;coriolanus;henry iv|henry the fourth|henry 4;richard ii|richard the second|richard 2;the merry wives of windsor|merry wives of windsor;measure for measure;all s well that ends well|alls well that ends well;cymbeline;troilus and cressida;pericles;timon of athens;love s labour s lost|loves labours lost|love s labour lost;the two gentlemen of verona|two gentlemen of verona;henry vi|henry the sixth|henry 6;henry viii|henry the eighth|henry 8;king john;the two noble kinsmen|two noble kinsmen;edward iii|edward the third"],
+["A chemical element","oxygen;hydrogen;carbon;gold;iron;helium;nitrogen;silver;sodium;copper;lead;calcium;uranium;neon;chlorine;aluminum|aluminium;potassium;zinc;mercury;platinum;sulfur|sulphur;magnesium;silicon;lithium;titanium;plutonium;nickel;tin;phosphorus;argon;iodine;fluorine;cobalt;chromium;radium;tungsten;krypton;xenon;radon;boron;beryllium;manganese;arsenic;bromine;barium;cesium|caesium;strontium;bismuth;gallium;germanium;selenium;palladium;vanadium;cadmium;antimony;tellurium;iridium;osmium;thorium;polonium;francium;scandium;yttrium;zirconium;niobium;molybdenum;technetium;ruthenium;rhodium;indium;lanthanum;cerium;neodymium;europium;gadolinium;terbium;dysprosium;holmium;erbium;thulium;ytterbium;lutetium;hafnium;tantalum;rhenium;thallium;astatine;actinium;protactinium;neptunium;americium;curium;berkelium;californium;einsteinium;fermium;mendelevium;nobelium;lawrencium;rutherfordium;dubnium;seaborgium;bohrium;hassium;meitnerium;darmstadtium;roentgenium;copernicium;nihonium;flerovium;moscovium;livermorium;tennessine;oganesson;praseodymium;promethium;samarium;rubidium"],
+["A musical instrument","piano;guitar;drum|drums;violin;flute;trumpet;saxophone|sax;cello;clarinet;harp;bass|bass guitar;ukulele;trombone;harmonica;tuba;keyboard;oboe;banjo;xylophone;accordion;french horn|horn;viola;tambourine;bagpipes|bagpipe;piccolo;bassoon;mandolin;double bass|upright bass;organ;triangle;recorder;cymbal|cymbals;sitar;didgeridoo;glockenspiel;marimba;timpani;harpsichord;kazoo;bongo|bongos;lute;steel drum|steelpan;cowbell;theremin;tabla;euphonium;cornet;zither;dulcimer;castanets;balalaika;kalimba;bodhran;shamisen;erhu;oud;hurdy gurdy;koto;celesta;sousaphone;ocarina;hang drum|handpan;nyckelharpa;guzheng;duduk;cajon;vibraphone;melodica;mbira;shakuhachi;crwth"],
+["A bird","eagle;robin;parrot;owl;penguin;crow;pigeon;flamingo;hawk;sparrow;cardinal;blue jay;duck;swan;ostrich;peacock;hummingbird;seagull|gull;chicken;turkey;goose;woodpecker;pelican;falcon;toucan;emu;vulture;raven;stork;heron;finch;canary;magpie;kingfisher;albatross;crane;dove;starling;wren;kiwi;cockatoo;puffin;condor;osprey;loon;macaw;sandpiper;nightingale;mockingbird;egret;ibis;cormorant;kookaburra;oriole;warbler;swallow;tern;budgie|budgerigar;roadrunner;quail;pheasant;grouse;cassowary;lyrebird;hoopoe;shoebill;bowerbird;kakapo;hoatzin;potoo;frigatebird;secretary bird;tui;dodo;bee eater;nuthatch;treecreeper;dipper;bittern;oystercatcher;jacana;quetzal;wryneck;nightjar"],
+["A European capital city","paris;london;rome;berlin;madrid;amsterdam;vienna;athens;lisbon;dublin;brussels;prague;stockholm;oslo;copenhagen;budapest;warsaw;helsinki;moscow;bern;reykjavik;kyiv|kiev;edinburgh;cardiff;belgrade;bucharest;sofia;zagreb;bratislava;ljubljana;tallinn;riga;vilnius;minsk;luxembourg;monaco;valletta;tirana;sarajevo;skopje;podgorica;chisinau;vaduz;andorra la vella;san marino;vatican city;belfast;nicosia;tbilisi;yerevan;baku;pristina"],
+["A sea creature","shark;dolphin;whale;octopus;jellyfish;starfish|sea star;crab;turtle|sea turtle;seal;lobster;squid;clownfish;stingray|ray;seahorse;shrimp;orca|killer whale;eel;sea urchin;manta ray;walrus;sea lion;otter|sea otter;oyster;clam;coral;tuna;salmon;swordfish;pufferfish;barracuda;narwhal;beluga;anglerfish;manatee;sea cucumber;anemone|sea anemone;cuttlefish;nautilus;krill;hammerhead;mussel;barnacle;scallop;sardine;cod;mackerel;sea slug|nudibranch;dugong;lionfish;moray eel;marlin;flounder;halibut;sunfish|mola mola;oarfish;blobfish;sea pen;isopod;siphonophore;vampire squid;sea butterfly;sea spider;lamprey;hagfish;coelacanth;leafy sea dragon;sea pig;goblin shark;frilled shark;sea angel"],
+["A shade of blue","navy;sky blue;royal blue;baby blue;teal;turquoise;aqua;cyan;cobalt;light blue;dark blue;indigo;azure;periwinkle;sapphire;midnight blue;powder blue;cerulean;ultramarine;denim;steel blue;electric blue;tiffany blue;aquamarine;prussian blue;cornflower;ice blue;slate blue;robin s egg blue|robin egg blue;ocean blue;admiral blue;persian blue;egyptian blue;oxford blue;lapis|lapis lazuli;air force blue;yinmn blue;phthalo blue;international klein blue|klein blue;zaffre;smalt;bleu de france;columbia blue;glaucous;liberty blue;majorelle blue;delft blue"],
+["A sport played with a ball","soccer|football;basketball;baseball;tennis;volleyball;american football;golf;rugby;cricket;hockey|field hockey;bowling;softball;table tennis|ping pong;handball;dodgeball;water polo;badminton;lacrosse;pool|billiards;snooker;squash;polo;kickball;netball;racquetball;pickleball;croquet;bocce;dodge ball;futsal;beach volleyball;wiffle ball;skee ball;aussie rules|australian rules football;gaelic football;hurling;sepak takraw;pelota|jai alai;korfball;goalball;bandy;rounders;tchoukball;kin ball;footvolley;teqball;shinty;pesapallo;camogie;stoolball"],
+["A Greek god or goddess","zeus;poseidon;hades;athena;apollo;aphrodite;hera;ares;artemis;hermes;dionysus;hephaestus;demeter;persephone;nike;eros;hestia;gaia;kronos|cronus;helios;selene;eos;pan;nemesis;hecate;iris;morpheus;hypnos;thanatos;tyche;nyx;uranus;rhea;asclepius;hebe;eris;themis;mnemosyne;atlas;prometheus;oceanus;tethys;triton;aeolus;boreas;zephyrus;hymen;priapus;eileithyia;erebus;chaos;ananke;harmonia;pheme;momus;plutus;aether;hemera;tartarus;phobos;deimos"],
+["A cheese","cheddar;mozzarella;swiss;parmesan;brie;gouda;feta;american;provolone;blue cheese|blue;camembert;cream cheese;goat cheese|chevre;ricotta;monterey jack|jack;pepper jack;colby;gruyere;havarti;muenster|munster;manchego;halloumi;cottage cheese;stilton;gorgonzola;roquefort;pecorino;emmental|emmentaler;mascarpone;burrata;edam;asiago;paneer;fontina;queso fresco;wensleydale;red leicester;double gloucester;comte;raclette;taleggio;reblochon;jarlsberg;limburger;boursin;cotija;oaxaca;caerphilly;epoisses;mimolette;lancashire;tete de moine;stracchino;scamorza;casu marzu;brunost;vacherin;morbier;cantal;leerdammer;tilsit"],
+["A type of pasta","spaghetti;penne;macaroni;fettuccine;lasagna|lasagne;ravioli;linguine;rigatoni;farfalle|bow tie;rotini;tortellini;fusilli;angel hair|capellini;orzo;ziti;gnocchi;shells|conchiglie;tagliatelle;pappardelle;cannelloni;manicotti;orecchiette;bucatini;vermicelli;ditalini;gemelli;cavatappi;campanelle;radiatori;stelline;tortelloni;cavatelli;paccheri;strozzapreti;trofie;casarecce;fregola;mafaldine;pici;anelli;agnolotti;rotelle;calamarata;lumache;garganelli;bigoli;corzetti;malloreddus;sagne;tajarin;cappelletti;busiate"],
+["A board game","monopoly;chess;scrabble;clue|cluedo;checkers|draughts;risk;sorry;candy land|candyland;the game of life|game of life|life;catan|settlers of catan;trivial pursuit;battleship;connect four|connect 4;backgammon;operation;pictionary;guess who;chutes and ladders|snakes and ladders;mouse trap;ticket to ride;stratego;go;othello|reversi;parcheesi|ludo;mahjong;pandemic;carcassonne;codenames;mancala;dominion;azul;cranium;taboo;boggle;yahtzee;kingdomino;splendor;wingspan;terraforming mars;gloomhaven;agricola;puerto rico;power grid;twilight struggle;brass;dixit;scythe;root;everdell;tzolkin;go stop;crokinole;hnefatafl;nine men s morris|nine mens morris;shogi;xiangqi;senet;hive;patchwork;el grande;tigris and euphrates;diplomacy;acquire;cosmic encounter;arkham horror;spirit island;cascadia"],
+["A US president","abraham lincoln|lincoln;george washington|washington;barack obama|obama;donald trump|trump;joe biden|biden;john f kennedy|kennedy|jfk;franklin d roosevelt|franklin roosevelt|fdr;theodore roosevelt|teddy roosevelt;ronald reagan|reagan;thomas jefferson|jefferson;bill clinton|clinton;george w bush;jimmy carter|carter;richard nixon|nixon;george h w bush;dwight d eisenhower|eisenhower;harry truman|truman;john adams;andrew jackson|jackson;james madison|madison;woodrow wilson|wilson;lyndon b johnson|lyndon johnson|lbj;gerald ford|ford;ulysses s grant|grant;james monroe|monroe;john quincy adams;herbert hoover|hoover;calvin coolidge|coolidge;william mckinley|mckinley;william howard taft|taft;andrew johnson;warren g harding|harding;james k polk|polk;grover cleveland|cleveland;james buchanan|buchanan;zachary taylor;martin van buren|van buren;william henry harrison;benjamin harrison;james garfield|garfield;rutherford b hayes|hayes;chester a arthur|chester arthur;franklin pierce|pierce;millard fillmore|fillmore;john tyler|tyler"],
+["A breakfast food","pancakes|pancake;eggs|egg;bacon;cereal;waffles|waffle;toast;oatmeal|porridge;french toast;bagel;yogurt|yoghurt;sausage;hash browns|hash brown;muffin;croissant;omelette|omelet;scrambled eggs;granola;smoothie;breakfast burrito;donut|doughnut;eggs benedict;biscuits and gravy;avocado toast;crepe|crepes;grits;cinnamon roll;english muffin;quiche;frittata;breakfast sandwich;fruit salad;shakshuka;huevos rancheros;chilaquiles;congee;kippers;black pudding;dosa;idli;paratha;dutch baby;kedgeree;bubble and squeak;muesli;poha;menemen;baked beans;tamago kake gohan;natto;scrapple;johnnycake;bircher muesli;full english;migas;pain perdu;khachapuri;kaya toast;ful medames"],
+["A bone in the human body","femur;skull|cranium;tibia;rib;spine|vertebra|vertebrae;humerus;radius;ulna;fibula;pelvis;sternum;clavicle|collarbone;patella|kneecap;jaw|mandible;scapula|shoulder blade;coccyx|tailbone;phalanges|phalanx;sacrum;metacarpal;metatarsal;carpal;tarsal;maxilla;hyoid;stapes|stirrup;incus|anvil;malleus|hammer;calcaneus|heel bone;talus;ilium;ischium;pubis;atlas;axis;scaphoid;hamate;lunate;pisiform;trapezium;trapezoid;capitate;triquetrum;cuboid;navicular;cuneiform;zygomatic;sphenoid;ethmoid;occipital;parietal;temporal;frontal;lacrimal;vomer;nasal bone;palatine"],
+["A tree","oak;pine;maple;palm;birch;willow;cherry;apple;redwood;spruce;cedar;elm;fir;sequoia;ash;aspen;cypress;beech;sycamore;magnolia;dogwood;poplar;walnut;hickory;baobab;eucalyptus;bamboo;chestnut;olive;mahogany;juniper;yew;hemlock;larch;alder;linden|lime;banyan;teak;acacia;ginkgo;cottonwood;hawthorn;rowan|mountain ash;hazel;hornbeam;tamarack;jacaranda;sassafras;catalpa;tupelo;bristlecone pine;dragon blood tree;monkey puzzle;wollemi pine;baldcypress|bald cypress;sweetgum;buttonwood;ironwood;kauri;boab;ombu;quaking aspen;black gum;paulownia;mopane"],
+["An herb or spice","salt;pepper|black pepper;basil;oregano;cinnamon;garlic;paprika;cumin;thyme;rosemary;parsley;ginger;turmeric;nutmeg;chili powder;cilantro|coriander;mint;dill;sage;cayenne;bay leaf;clove|cloves;vanilla;curry powder;chives;cardamom;tarragon;saffron;allspice;fennel;mustard seed;star anise;anise;marjoram;lemongrass;sumac;fenugreek;caraway;za atar|zaatar;smoked paprika;garam masala;five spice;herbes de provence;lavender;sorrel;chervil;lovage;asafoetida|hing;galangal;mace;juniper;nigella;ajwain;epazote;grains of paradise;long pepper;annatto;mahleb;sichuan pepper;amchur;savory;hyssop;borage;shiso;kaffir lime leaf|makrut lime leaf;wasabi;horseradish"],
+["A dinosaur","tyrannosaurus|t rex|tyrannosaurus rex;triceratops;velociraptor|raptor;stegosaurus;brachiosaurus;pterodactyl|pteranodon;spinosaurus;diplodocus;ankylosaurus;brontosaurus;allosaurus;parasaurolophus;iguanodon;dilophosaurus;pachycephalosaurus;apatosaurus;carnotaurus;giganotosaurus;compsognathus;archaeopteryx;gallimimus;baryonyx;deinonychus;argentinosaurus;oviraptor;protoceratops;styracosaurus;megalosaurus;troodon;maiasaura;edmontosaurus;utahraptor;therizinosaurus;mosasaurus;plesiosaurus;microraptor;dreadnoughtus;kentrosaurus;suchomimus;ceratosaurus;camarasaurus;corythosaurus;lambeosaurus;herrerasaurus;coelophysis;amargasaurus;nigersaurus;sinosauropteryx;yutyrannus;deinocheirus;mamenchisaurus;psittacosaurus;minmi;irritator;mapusaurus;tarbosaurus;albertosaurus;quetzalcoatlus;stygimoloch;nodosaurus;euoplocephalus;zuniceratops;einiosaurus;pentaceratops"],
+["A language","english;spanish;french;chinese|mandarin;german;japanese;italian;russian;arabic;portuguese;korean;hindi;latin;greek;dutch;swedish;hebrew;turkish;polish;vietnamese;thai;cantonese;norwegian;danish;finnish;irish|gaelic;welsh;urdu;bengali;swahili;tagalog|filipino;indonesian;persian|farsi;ukrainian;czech;hungarian;romanian;punjabi;tamil;sign language|asl;esperanto;icelandic;catalan;basque;yiddish;malay;afrikaans;zulu;amharic;navajo;quechua;hawaiian;maori;telugu;marathi;gujarati;croatian;serbian;slovak;estonian;latvian;lithuanian;albanian;armenian;georgian;mongolian;tibetan;khmer;lao;burmese;yoruba;igbo;hausa;somali;xhosa;sanskrit;cherokee;guarani;breton;cornish;faroese;sami;ainu;tok pisin;klingon;occitan;romansh;frisian;manx;wolof"],
+["A flower","rose;tulip;daisy;sunflower;lily;orchid;daffodil;carnation;lavender;dandelion;violet;poppy;lilac;hibiscus;peony;marigold;iris;chrysanthemum|mum;jasmine;lotus;hydrangea;magnolia;gardenia;petunia;pansy;azalea;begonia;zinnia;dahlia;geranium;gerbera;snapdragon;cherry blossom;baby s breath|babys breath;forget me not;bluebell;crocus;lily of the valley;camellia;freesia;gladiolus;hyacinth;morning glory;foxglove;honeysuckle;wisteria;bougainvillea;anemone;ranunculus;sweet pea;aster;cosmos;delphinium;larkspur;lupine|lupin;snowdrop;primrose;edelweiss;protea;amaryllis;bird of paradise;calla lily;columbine;hellebore;bleeding heart;yarrow;verbena;phlox;scabiosa;fritillary;rafflesia;corpse flower|titan arum;stapelia;clivia;plumeria|frangipani;gazania;nigella|love in a mist"],
+["A cocktail","margarita;martini;mojito;old fashioned;cosmopolitan|cosmo;pina colada;long island iced tea;bloody mary;daiquiri;manhattan;moscow mule;mai tai;whiskey sour;negroni;mimosa;gin and tonic;tequila sunrise;sex on the beach;white russian;screwdriver;aperol spritz|spritz;espresso martini;paloma;cuba libre;tom collins;mint julep;sidecar;dark and stormy;caipirinha;sazerac;bellini;french 75;gimlet;sangria;hurricane;irish coffee;zombie;singapore sling;black russian;kir royale;aviation;last word;boulevardier;pisco sour;corpse reviver;vieux carre;bramble;penicillin;paper plane;clover club;hanky panky;ramos gin fizz;bee s knees|bees knees;jungle bird;naked and famous;tuxedo;bijou;martinez;brandy alexander;grasshopper;rusty nail;godfather;americano;vesper;hemingway daiquiri;mary pickford;el diablo;painkiller;mezcal mule"],
+["A mammal native to Africa","lion;elephant;giraffe;zebra;hippo|hippopotamus;cheetah;rhino|rhinoceros;gorilla;leopard;hyena;chimpanzee;meerkat;baboon;wildebeest|gnu;gazelle;antelope;buffalo|cape buffalo;warthog;lemur;jackal;camel;impala;mongoose;aardvark;okapi;bonobo;kudu;oryx;springbok;eland;wild dog|african wild dog|painted dog;mandrill;pangolin;serval;caracal;fennec fox;hyrax|rock hyrax;bushbaby|galago;honey badger|ratel;dik dik;gerenuk;bongo;topi;hartebeest;klipspringer;duiker;aye aye;fossa;colobus;gelada;aardwolf;civet;genet;bat eared fox;naked mole rat;elephant shrew;sitatunga;nyala;sable antelope;addax;suni;red river hog;giant forest hog;zorilla;dugong"],
+["A Disney animated feature","the lion king|lion king;frozen;aladdin;beauty and the beast;the little mermaid|little mermaid;snow white and the seven dwarfs|snow white;cinderella;moana;tangled;bambi;mulan;pinocchio;dumbo;peter pan;sleeping beauty;the jungle book|jungle book;101 dalmatians|one hundred and one dalmatians;zootopia;encanto;lady and the tramp;pocahontas;lilo and stitch|lilo & stitch;hercules;tarzan;alice in wonderland;the princess and the frog|princess and the frog;wreck it ralph;big hero 6;the aristocats|aristocats;robin hood;fantasia;the emperor s new groove|emperors new groove;the hunchback of notre dame|hunchback of notre dame;wish;raya and the last dragon;bolt;the rescuers|rescuers;the fox and the hound|fox and the hound;oliver and company|oliver & company;atlantis the lost empire|atlantis;treasure planet;meet the robinsons;chicken little;brother bear;home on the range;the great mouse detective|great mouse detective;the black cauldron|black cauldron;the sword in the stone|sword in the stone;dinosaur;the three caballeros|three caballeros;saludos amigos;make mine music;fun and fancy free;melody time;the many adventures of winnie the pooh|winnie the pooh;the rescuers down under;strange world;fantasia 2000"],
+["A programming language","python;javascript;java;c++|cpp;c;c#|c sharp|csharp;html;sql;ruby;php;swift;go|golang;rust;typescript;kotlin;r;perl;scala;matlab;assembly;bash|shell;lua;dart;haskell;objective c;visual basic|vba;fortran;cobol;lisp;pascal;elixir;erlang;clojure;julia;f#|f sharp;groovy;prolog;scratch;basic;ocaml;zig;elm;smalltalk;ada;nim;crystal;racket;scheme;delphi;apl;forth;haxe;d;tcl;vala;solidity;mojo;brainfuck;logo;simula;algol;idris;agda;coq;odin;gleam;v;wolfram;raku;awk;sed;hack;pony;red;rebol;io;factor;chapel"],
+["A car brand","toyota;ford;honda;bmw;chevrolet|chevy;tesla;mercedes|mercedes benz;audi;nissan;volkswagen|vw;ferrari;porsche;lamborghini;jeep;hyundai;kia;subaru;mazda;dodge;lexus;volvo;cadillac;jaguar;land rover;mitsubishi;buick;gmc;chrysler;fiat;mini;bentley;rolls royce;maserati;bugatti;mclaren;aston martin;alfa romeo;lincoln;acura;infiniti;genesis;ram;peugeot;renault;citroen;skoda;seat;opel;suzuki;rivian;lucid;polestar;byd;lotus;pagani;koenigsegg;saab;pontiac;oldsmobile;plymouth;saturn;hummer;mercury;dacia;lada;tata;mahindra;geely;nio;proton;holden;rimac;dekker;spyker;morgan;tvr;delorean;studebaker;packard;hudson;nash;edsel;amc;scion;daewoo;smart;cupra;vauxhall;lancia;abarth;ssangyong;isuzu;daihatsu"],
+["A word that rhymes with \"cat\"","hat;bat;mat;rat;sat;fat;pat;that;flat;chat;splat;vat;brat;spat;gnat;slat;scat;tat;drat;format;combat;acrobat;habitat;thermostat;doormat;diplomat;aristocrat;democrat;bureaucrat;wombat;cravat;caveat;laundromat;copycat;autocrat;technocrat;dingbat;fiat;nonfat;hazmat;begat;plat;sprat;stat;at;frat;pussycat;tomcat;polecat;welcome mat;butterfat;meerkat;muskrat;ziggurat;samizdat;kat;matte;spratt;placemat;bobcat;wildcat;hellcat;fruitbat;dat"],
+["An insect","bee;ant;butterfly;fly;mosquito;ladybug|ladybird;spider;beetle;grasshopper;dragonfly;cockroach|roach;moth;cricket;wasp;firefly|lightning bug;termite;caterpillar;flea;praying mantis|mantis;hornet;bumblebee;tick;stick insect|stick bug;gnat;louse|lice;cicada;earwig;weevil;aphid;silverfish;katydid;locust;scarab;stink bug;dung beetle;water strider;bed bug;centipede;mayfly;damselfly;lacewing;bumble bee;hercules beetle;stag beetle;assassin bug;leafhopper;mealybug;thrips;caddisfly;stonefly;scorpionfly;snakefly;antlion;cochineal;walking leaf|leaf insect;bullet ant;botfly;sawfly;horsefly;tsetse fly;doodlebug;velvet ant;giant weta|weta;treehopper;webspinner;rock crawler|grylloblattid;zorapteran"],
+["A constellation","orion;big dipper|ursa major;little dipper|ursa minor;cassiopeia;leo;scorpio|scorpius;gemini;taurus;cancer;virgo;libra;aries;pisces;aquarius;capricorn|capricornus;sagittarius;andromeda;pegasus;draco;cygnus;perseus;lyra;hercules;aquila;centaurus;southern cross|crux;canis major;canis minor;cepheus;bootes;auriga;ophiuchus;corona borealis;lepus;hydra;phoenix;monoceros;eridanus;cetus;carina;vela;puppis;columba;delphinus;sagitta;vulpecula;lacerta;lynx;camelopardalis;triangulum;corvus;crater;sextans;antlia;pyxis;fornax;sculptor;horologium;reticulum;pictor;dorado;volans;chamaeleon;musca;apus;pavo;tucana;indus;grus;microscopium;telescopium;norma;circinus;octans;mensa;caelum;equuleus;scutum;serpens;coma berenices;canes venatici;leo minor;corona australis;lupus;ara;triangulum australe;hydrus;piscis austrinus"],
+["A clothing item","shirt|t shirt|tshirt;pants|trousers;jeans;socks|sock;dress;skirt;jacket;hat;shoes|shoe;sweater|jumper;hoodie;shorts;coat;scarf;gloves|glove;tie;belt;underwear;boots|boot;sweatpants;suit;blouse;vest|waistcoat;leggings;cardigan;pajamas|pyjamas;beanie;bra;tank top;sandals;sneakers|trainers;mittens;overalls|dungarees;bikini;swimsuit;polo shirt;kimono;poncho;tuxedo;robe|bathrobe;blazer;romper;jumpsuit;turtleneck;sarong;toga;kilt;cape;sari|saree;beret;fedora;bow tie;windbreaker;parka;trench coat;camisole;capris;culottes;dirndl;lederhosen;balaclava;cummerbund;ascot;spats;galoshes;gaiters;cravat;jodhpurs;kaftan;dashiki;hanbok;cheongsam|qipao;huipil;chaps;bolero;tabard;doublet;jerkin;sporran"],
+["A painter","pablo picasso|picasso;vincent van gogh|van gogh;leonardo da vinci|da vinci|leonardo;claude monet|monet;michelangelo;salvador dali|dali;frida kahlo|kahlo;andy warhol|warhol;rembrandt;bob ross;georgia o keeffe|o keeffe|georgia okeeffe;jackson pollock|pollock;henri matisse|matisse;edvard munch|munch;johannes vermeer|vermeer;raphael;edgar degas|degas;pierre auguste renoir|renoir;paul cezanne|cezanne;gustav klimt|klimt;rene magritte|magritte;wassily kandinsky|kandinsky;mark rothko|rothko;caravaggio;botticelli|sandro botticelli;jean michel basquiat|basquiat;keith haring|haring;banksy;edward hopper|hopper;norman rockwell|rockwell;roy lichtenstein|lichtenstein;paul gauguin|gauguin;francisco goya|goya;diego rivera|rivera;joan miro|miro;piet mondrian|mondrian;j m w turner|turner;john constable|constable;titian;el greco;hieronymus bosch|bosch;pieter bruegel|bruegel;jan van eyck|van eyck;albrecht durer|durer;diego velazquez|velazquez;peter paul rubens|rubens;georges seurat|seurat;henri de toulouse lautrec|toulouse lautrec;mary cassatt|cassatt;egon schiele|schiele;paul klee|klee;marc chagall|chagall;francis bacon;lucian freud;david hockney|hockney;gerhard richter|richter;yayoi kusama|kusama;hilma af klint;artemisia gentileschi|gentileschi;caspar david friedrich|friedrich;hokusai|katsushika hokusai;tamara de lempicka|lempicka;amedeo modigliani|modigliani;giotto;fra angelico;jacques louis david;eugene delacroix|delacroix;theodore gericault|gericault;berthe morisot|morisot;camille pissarro|pissarro;alfred sisley|sisley;james whistler|whistler;john singer sargent|sargent;winslow homer|homer;thomas cole;frederic church;andrew wyeth|wyeth;agnes martin;helen frankenthaler|frankenthaler;joan mitchell;lee krasner|krasner;cy twombly|twombly;remedios varo;leonora carrington;paula rego;kerry james marshall;el anatsui;amrita sher gil;tarsila do amaral"],
+["An Olympic sport or event","swimming;gymnastics;track and field|athletics;basketball;soccer|football;volleyball;tennis;boxing;diving;wrestling;figure skating;skiing;snowboarding;ice hockey|hockey;fencing;archery;cycling;rowing;judo;taekwondo;weightlifting;equestrian;sailing;table tennis;badminton;golf;surfing;skateboarding;bobsled|bobsleigh;curling;speed skating;luge;skeleton;biathlon;triathlon;handball;water polo;shooting;canoeing|kayaking;synchronized swimming|artistic swimming;rugby sevens|rugby;marathon;decathlon;heptathlon;pole vault;high jump;long jump;triple jump;javelin;discus;shot put;hammer throw;hurdles;steeplechase;race walking;modern pentathlon;sport climbing|climbing;breaking|breakdancing;trampoline;rhythmic gymnastics;nordic combined;ski jumping;freestyle skiing;moguls;short track;bmx;mountain biking;keirin;omnium;madison;dressage;eventing;show jumping;slalom;super g;mixed doubles curling;karate;softball;baseball"],
+["A kitchen utensil or tool","spoon;fork;knife;spatula;whisk;ladle;tongs;cutting board;peeler;grater;can opener;rolling pin;colander|strainer;measuring cup;pot;pan|frying pan;blender;toaster;microwave;oven mitt;mixing bowl;corkscrew;bottle opener;sieve;scissors;garlic press;pizza cutter;potato masher;thermometer;timer;baster;zester|microplane;mandoline;mortar and pestle;skewer;funnel;salad spinner;ice cream scoop;melon baller;apple corer;egg slicer;pastry brush;pastry cutter;bench scraper;spider|spider strainer;fish slice;cleaver;chef s knife|chefs knife;sharpening steel|honing rod;kitchen twine;cheesecloth;chinois;spurtle;lemon squeezer|citrus press;nutcracker;butter curler;tamis|drum sieve;mezzaluna;offset spatula;dough whisk|danish dough whisk;cherry pitter;oyster knife;poultry shears;ricer|potato ricer;splatter screen;tortilla press;molcajete;tagine"],
+["A gemstone","diamond;ruby;emerald;sapphire;amethyst;pearl;opal;topaz;jade;garnet;turquoise;onyx;aquamarine;peridot;citrine;quartz;moonstone;tourmaline;tanzanite;lapis lazuli|lapis;amber;jasper;agate;obsidian;alexandrite;tiger s eye|tigers eye;morganite;zircon;spinel;malachite;bloodstone;carnelian;rose quartz;labradorite;iolite;kunzite;sunstone;chrysoprase;rhodochrosite;sodalite;fluorite;beryl;chrysoberyl;hematite;coral;jet;andalusite;benitoite;painite;taaffeite;grandidierite;musgravite;red beryl|bixbite;tsavorite;demantoid;padparadscha;ammolite;larimar;charoite;sugilite;serendibite;jeremejevite;poudretteite;kyanite;sphene|titanite;moldavite"],
+["A unit of measurement","inch;meter|metre;foot|feet;mile;pound;kilogram;centimeter|centimetre;gallon;liter|litre;ounce;yard;gram;second;minute;hour;kilometer|kilometre;degree;ton|tonne;cup;teaspoon;tablespoon;millimeter|millimetre;pint;quart;acre;volt;watt;amp|ampere;calorie;joule;hertz;newton;kelvin;mole;candela;ohm;byte;knot;light year;fathom;furlong;hectare;stone;carat;pascal;decibel;bar;atmosphere;league;rod;chain;cubit;astronomical unit;parsec;angstrom;micron;barrel;bushel;peck;gill;dram;grain;hand;span;nautical mile;tesla;weber;henry;farad;coulomb;siemens;lumen;lux;becquerel;gray;sievert;katal;steradian;radian;erg;dyne;slug;poise;stokes;smoot;jiffy;barn;shake;scruple;hogshead;firkin;pennyweight"],
+["A river","nile;amazon;mississippi;thames;yangtze;missouri;danube;rhine;ganges;colorado;hudson;seine;rio grande;volga;ohio;mekong;tigris;euphrates;jordan;yellow river|huang he;st lawrence|saint lawrence;columbia;congo;niger;zambezi;tennessee;potomac;delaware;indus;tiber;loire;elbe;po;murray;orinoco;yukon;mackenzie;arkansas;snake;shannon;brahmaputra;ob;yenisei;lena;amur;dnieper;don;oder|odra;vistula;rhone;douro;tagus;ebro;guadalquivir;severn;tyne;liffey;clyde;limpopo;orange;okavango;senegal;irrawaddy;salween;chao phraya;red river;pearl river;sepik;fly;darling;waikato;parana;uruguay;magdalena;sao francisco;rio negro;madeira;purus;xingu;tocantins;fraser;nelson;churchill;suwannee;chattahoochee;shenandoah;willamette"],
+["A dance style","ballet;hip hop;salsa;tap;jazz;tango;waltz;breakdancing|breaking;swing;ballroom;contemporary;line dancing;square dance;cha cha;foxtrot;samba;belly dance;flamenco;irish dance|irish step dance;disco;rumba;polka;bachata;merengue;mambo;krump;twerking;charleston;lindy hop;moonwalk;macarena;hula;bollywood;kathak;bharatanatyam;capoeira;quickstep;paso doble;jive;voguing|vogue;popping;locking;tutting;house;shuffle;clogging;morris dance;ceilidh;highland dance;haka;kizomba;zouk;forro;lambada;cumbia;kuduro;dabke;horah|hora;sirtaki;hopak;tarantella;sardana;jota;bolero;mazurka;polonaise;minuet;gavotte;pavane;galliard;cakewalk;shimmy;butoh;odissi;kuchipudi;bon odori;cancan;tinikling;pantsula;gumboot dance"]
+];
+const norm=s=>s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/&/g," and ").replace(/[^a-z0-9+#]+/g," ").trim().replace(/^(the|a|an) /,"").replace(/(?<=\w{3})s$/,"");
+const cats=BANK.map(([p,s])=>{
+  const seen=new Set();const items=[];
+  for(const raw of s.split(";")){const forms=raw.split("|").map(x=>x.trim()).filter(Boolean);const keys=forms.map(norm);if(keys.some(k=>seen.has(k)))continue;keys.forEach(k=>seen.add(k));items.push({name:forms[0],keys})}
+  const L=items.length;
+  items.forEach((it,i)=>{const f=i/L;it.t=f<.06?0:f<.16?1:f<.32?2:f<.55?3:f<.8?4:5});
+  return{p,items};
+});
+function lev(a,b){if(Math.abs(a.length-b.length)>2)return 9;const d=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){let prev=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,prev+(a[i-1]===b[j-1]?0:1));prev=t}}return d[b.length]}
+function match(cat,input){
+  const k=norm(input);if(!k)return null;
+  for(const it of cat.items)if(it.keys.includes(k))return it;
+  if(k.length<5)return null;
+  let best=null,bd=9;
+  for(const it of cat.items)for(const key of it.keys){if(key.length<5)continue;const d=lev(k,key);const lim=key.length>=9?2:1;if(d<=lim&&d<bd){bd=d;best=it}}
+  return best;
+}
+const cap=s=>s.replace(/\b([a-z])/g,(m,c)=>c.toUpperCase()).replace(/\bAnd\b/g,"and").replace(/\bOf\b/g,"of").replace(/\bThe\b(?!^)/g,"the").replace(/^the/,"The").replace(/ S\b/g,"'s");
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+const store={get(){try{return JSON.parse(localStorage.getItem("faintlight")||"{}")}catch(e){return{}}},set(v){try{localStorage.setItem("faintlight",JSON.stringify(v))}catch(e){}}};
+let life=Object.assign({runs:0,deep:0,used:[],bests:{},played:{},ch:{},mode:"classic",daily:null},store.get());
+if(life.best&&!life.bests.classic)life.bests.classic=life.best;
+$("legend").innerHTML=TIERS.map(t=>`<span><i style="background:${t.c}"></i>${t.n} · ${t.p}</span>`).join("");
+
+// Sky
+const cv=$("cv"),ctx=cv.getContext("2d");let bg=[],W=0,H=0;
+const rnd=(s=>()=>(s=(s*16807)%2147483647)/2147483647)(Date.now()%2147483647||7);
+for(let i=0;i<220;i++)bg.push({x:rnd(),y:rnd(),r:rnd()*1.1+.2,a:rnd()*.6+.15,ph:rnd()*6});
+let stars=[];// {x,y,t,label}
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+let dawn=0;
+const dawnTarget=()=>run?Math.min(1,.15+.85*Math.min(1,run.score/run.M.goal)):.1;
+const mix=(c1,c2,t)=>{const a=c1.match(/\w\w/g).map(x=>parseInt(x,16)),b=c2.match(/\w\w/g).map(x=>parseInt(x,16));return"rgb("+a.map((v,i)=>Math.round(v+(b[i]-v)*t)).join(",")+")"};
+function draw(time=0){
+  const dpr=devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;
+  if(cv.width!==Math.round(W*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+  const tg=dawnTarget();dawn=reduce?tg:dawn+(tg-dawn)*.03;const p=dawn;
+  const hz=H*.8,g=ctx.createLinearGradient(0,0,0,hz);
+  g.addColorStop(0,mix("140a26","4f5aa0",p));g.addColorStop(.55,mix("2c1440","c0607e",p));g.addColorStop(1,mix("5a2450","ffb070",p));
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  ctx.fillStyle="#fff";
+  for(const s of bg){if(s.y>.8)continue;ctx.globalAlpha=s.a*(1-p*.95)*(reduce?1:.7+.3*Math.sin(time/900+s.ph));ctx.beginPath();ctx.arc(s.x*W,s.y*H,s.r,0,7);ctx.fill()}
+  ctx.globalAlpha=1;
+  const sr=Math.max(26,Math.min(W,H)*.085),sx=W*.5,sy=hz+sr*1.3-sr*2.4*p;
+  const halo=ctx.createRadialGradient(sx,sy,sr*.6,sx,sy,sr*6);halo.addColorStop(0,`rgba(255,200,120,${.25+.45*p})`);halo.addColorStop(1,"rgba(255,150,100,0)");
+  ctx.fillStyle=halo;ctx.fillRect(0,0,W,H);
+  const sg=ctx.createRadialGradient(sx,sy-sr*.3,sr*.1,sx,sy,sr);sg.addColorStop(0,"#fff6d8");sg.addColorStop(1,"#ffb347");
+  ctx.fillStyle=sg;ctx.beginPath();ctx.arc(sx,sy,sr,0,7);ctx.fill();
+  const hill=(base,amp,f,ph,col)=>{ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(0,H);for(let x=0;x<=W;x+=8)ctx.lineTo(x,base-amp*Math.sin(x/W*f+ph)-amp*.4*Math.sin(x/W*f*2.7+ph*2));ctx.lineTo(W,H);ctx.fill()};
+  hill(hz+6,18,5,1,mix("3a1840","8a4a6a",p));hill(hz+26,14,3.3,4,mix("26102e","5a2c4e",p));hill(H*.97,10,6,2,mix("170a1e","3a1a36",p));
+  if(stars.length>1){ctx.strokeStyle="rgba(255,240,220,.55)";ctx.lineWidth=1.2;ctx.setLineDash([4,5]);ctx.beginPath();stars.forEach((s,i)=>i?ctx.lineTo(s.x*W,s.y*H):ctx.moveTo(s.x*W,s.y*H));ctx.stroke();ctx.setLineDash([])}
+  ctx.font="600 12px Outfit,sans-serif";ctx.textAlign="center";
+  const S=run&&run.M.len?run.M.len:Math.max(7,stars.length);
+  stars.forEach((s,i)=>{const u=S>1?i/(S-1):.5;s.x=.09+.82*u;s.y=.56-.44*Math.sin(Math.PI*u)});
+  for(const s of stars){const t=TIERS[s.t],x=s.x*W,y=s.y*H,r=3+s.t*1.4;
+    const gl=ctx.createRadialGradient(x,y,0,x,y,r*3.2);gl.addColorStop(0,t.c);gl.addColorStop(1,"rgba(0,0,0,0)");ctx.globalAlpha=.5;ctx.fillStyle=gl;ctx.beginPath();ctx.arc(x,y,r*3.2,0,7);ctx.fill();
+    ctx.globalAlpha=1;ctx.fillStyle=t.c;ctx.strokeStyle="rgba(40,15,45,.6)";ctx.lineWidth=1;ctx.beginPath();for(let k=0;k<8;k++){const a=k*Math.PI/4,rr=k%2?r*.45:r*1.6;ctx.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr)}ctx.closePath();ctx.fill();ctx.stroke();
+    if(s.label){const L=s.label.length>20?s.label.slice(0,19)+"…":s.label;ctx.lineWidth=3;ctx.strokeStyle="rgba(40,15,45,.7)";ctx.strokeText(L,x,y+r+16);ctx.fillStyle="#fff4ec";ctx.fillText(L,x,y+r+16)}}
+  if(!reduce)requestAnimationFrame(draw);
+}
+const ro=new ResizeObserver(()=>{if(reduce)draw()});ro.observe(cv);
+
+// Jazz: a small swing trio (walking bass, ride and hi-hat, electric piano) plus vibes, all synthesised live
+const Jazz=(()=>{
+  let ac=null,out=null,on=false,next=0,eighth=0,bar=0,tid=null,noise=null,phrase=true,mel=74;
+  const BPM=116,BEAT=60/BPM;
+  const hz=m=>440*2**((m-69)/12);
+  const PROG=[{r:38,v:[53,57,60,64]},{r:43,v:[53,57,59,64]},{r:36,v:[52,55,59,62]},{r:45,v:[52,55,58,61]},
+              {r:40,v:[55,59,62,66]},{r:45,v:[55,59,61,66]},{r:38,v:[53,57,60,64]},{r:43,v:[53,56,59,63]}];
+  const SCALE=[64,65,67,69,71,72,74,76,77,79,81,83,84];
+  function init(){
+    ac=new (window.AudioContext||window.webkitAudioContext)();
+    out=ac.createGain();out.gain.value=.55;
+    const comp=ac.createDynamicsCompressor();out.connect(comp);comp.connect(ac.destination);
+    const rv=ac.createConvolver(),len=ac.sampleRate*2.2,ir=ac.createBuffer(2,len,ac.sampleRate);
+    for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len)**3}
+    rv.buffer=ir;const wet=ac.createGain();wet.gain.value=.22;out.connect(rv);rv.connect(wet);wet.connect(comp);
+    noise=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const nd=noise.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
+  }
+  function env(t,peak,dec,att=.005){const g=ac.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+att);g.gain.exponentialRampToValueAtTime(.0001,t+dec);g.connect(out);return g}
+  function osc(type,f,t,dur,dest){const o=ac.createOscillator();o.type=type;o.frequency.value=f;o.connect(dest);o.start(t);o.stop(t+dur+.05);return o}
+  function cym(t,peak,dec,hp){const s=ac.createBufferSource();s.buffer=noise;const f=ac.createBiquadFilter();f.type="highpass";f.frequency.value=hp;s.connect(f);f.connect(env(t,peak,dec,.001));s.start(t);s.stop(t+dec+.05)}
+  function bass(m,t){const lp=ac.createBiquadFilter();lp.type="lowpass";lp.frequency.value=700;lp.connect(env(t,.32,BEAT*1.1,.01));osc("triangle",hz(m),t,BEAT*1.1,lp);osc("sine",hz(m),t,BEAT*1.1,lp)}
+  function keys(notes,t,vel=.06){const lp=ac.createBiquadFilter();lp.type="lowpass";lp.frequency.value=2200;lp.connect(out);
+    for(const m of notes){const g=ac.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vel,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+1.4);g.connect(lp);osc("sine",hz(m),t,1.4,g);
+      const tg=env(t,vel*.35,.18,.002);osc("sine",hz(m)*4.02,t,.2,tg)}}
+  function vibe(m,t,vel=.09,dur=1.1){const g=env(t,vel,dur,.004);const trem=ac.createGain();trem.gain.value=1;trem.connect(g);
+    const lfo=ac.createOscillator(),ld=ac.createGain();lfo.frequency.value=5.5;ld.gain.value=.35;lfo.connect(ld);ld.connect(trem.gain);lfo.start(t);lfo.stop(t+dur);
+    osc("sine",hz(m),t,dur,trem);const h=env(t,vel*.2,.25,.002);osc("sine",hz(m)*3.99,t,.3,h)}
+  const pick=a=>a[Math.floor(Math.random()*a.length)];
+  function schedule(e,t){
+    const ch=PROG[bar%PROG.length],nx=PROG[(bar+1)%PROG.length],beat=e>>1,off=e&1;
+    if([0,2,3,4,6,7].includes(e))cym(t,off?.035:.05,off?.25:.45,6500);
+    if(e===2||e===6)cym(t,.03,.06,8000);
+    if(!off){let m;if(beat===0)m=ch.r;else if(beat===3)m=nx.r+pick([-1,1,-2]);else m=ch.r+pick(beat===1?[3,4,7]:[7,10,12,5]);
+      while(m>50)m-=12;while(m<33)m+=12;bass(m,t)}
+    if(e===0&&Math.random()<.35)keys(ch.v,t,.05);
+    if((e===3||e===7||e===5)&&Math.random()<.4)keys(ch.v,t,.055);
+    if(e===0&&bar%2===0)phrase=Math.random()<.7;
+    if(phrase&&Math.random()<(off?.5:.6)){
+      const tones=ch.v.map(x=>x+12).filter(x=>x>=64&&x<=84);
+      if(!off&&Math.random()<.5)mel=pick(tones);else{const i=Math.max(0,SCALE.findIndex(x=>x>=mel));mel=SCALE[Math.min(SCALE.length-1,Math.max(0,i+pick([-2,-1,1,1,2])))]}
+      vibe(mel,t,off?.06:.085)}
+  }
+  function loop(){while(next<ac.currentTime+.15){const t=next+((eighth&1)?BEAT*.16:0);schedule(eighth,t);eighth++;if(eighth===8){eighth=0;bar++}next+=BEAT/2}}
+  return{
+    get on(){return on},
+    toggle(){if(!ac)init();on=!on;
+      if(on){ac.resume();out.gain.cancelScheduledValues(ac.currentTime);out.gain.setValueAtTime(.0001,ac.currentTime);out.gain.exponentialRampToValueAtTime(.55,ac.currentTime+.6);next=ac.currentTime+.1;eighth=0;tid=setInterval(loop,25)}
+      else{clearInterval(tid);out.gain.setTargetAtTime(.0001,ac.currentTime,.15);setTimeout(()=>{if(!on)ac.suspend()},700)}
+      return on},
+    chime(tier){if(!on)return;const base=[72,76,79,83,86,88],t=ac.currentTime+.02;for(let i=0;i<=Math.min(tier+1,5);i++)vibe(base[i],t+i*.09,.07,1.4)}
+  };
+})();
+$("jazz").onclick=()=>{let v=false;try{v=Jazz.toggle()}catch(e){$("jzl").textContent="Audio blocked";return}$("jazz").setAttribute("aria-pressed",v);$("jzl").textContent=v?"Jazz playing":"Play jazz"};
+
+// Game
+const MODES={
+  classic:{name:"Classic",blurb:"7 prompts, 25 seconds each.",per:25,len:7,goal:450},
+  daily:{name:"Daily",blurb:"Today's 7 prompts, the same for everyone. One try a day.",per:25,len:7,goal:450},
+  blitz:{name:"Blitz",blurb:"75 seconds on one clock. Answer or pass, as many as you can.",total:75,goal:450},
+  survival:{name:"Survival",blurb:"3 lives, 20 seconds a prompt. Common answers stop counting as you go.",per:20,lives:3,goal:600},
+  letter:{name:"Letter lock",blurb:"7 prompts. Each answer must start with a given letter.",per:30,len:7,goal:350}
+};
+const CH=[
+  {id:"first",n:"First light",d:"Finish any run"},
+  {id:"deep1",n:"Off the map",d:"Give a Deep field answer"},
+  {id:"gold",n:"Golden hour",d:"Score 300 in Classic or Daily"},
+  {id:"full",n:"Full sunrise",d:"Score 450 in Classic or Daily"},
+  {id:"nolight",n:"No streetlights",d:"Finish Classic with no 10-point answers or misses"},
+  {id:"daily",n:"Morning routine",d:"Finish a Daily"},
+  {id:"blitz8",n:"Quick hands",d:"Land 8 answers in one Blitz"},
+  {id:"blitz400",n:"Rush hour",d:"Score 400 in Blitz"},
+  {id:"surv10",n:"Still standing",d:"Reach prompt 10 in Survival"},
+  {id:"letter7",n:"Letter perfect",d:"Answer all 7 prompts in Letter lock"},
+  {id:"deep10",n:"Collector",d:"Give 10 Deep field answers in total"},
+  {id:"all",n:"Grand tour",d:"Finish a run in every mode"}
+];
+let mode=MODES[life.mode]?life.mode:"classic",run=null,timer=null;
+const todayKey=()=>{const d=new Date();return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
+const seeded=a=>()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const shuffle=(a,r=Math.random)=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const allIds=()=>cats.map((c,i)=>i);
+const dailyDone=()=>life.daily&&life.daily.date===todayKey();
+function showLife(){
+  $("sRuns").textContent=life.runs;$("sBestL").textContent=`Best in ${MODES[mode].name}`;$("sBest").textContent=life.bests[mode]||0;
+  $("sCh").textContent=`${Object.keys(life.ch).length}/${CH.length}`;
+  $("chn").textContent=`${Object.keys(life.ch).length} of ${CH.length} done`;
+  $("chs").innerHTML=CH.map(c=>`<li class="${life.ch[c.id]?"ok":""}"><div>${c.n}<small>${c.d}</small></div></li>`).join("");
+  $("modes").innerHTML=Object.entries(MODES).map(([k,m])=>{
+    const best=k==="daily"?(dailyDone()?`Done today: ${life.daily.score}`:"Not played today"):(life.bests[k]?`Best ${life.bests[k]}`:"");
+    return`<button type="button" class="mode" role="radio" aria-checked="${k===mode}" data-m="${k}"><b>${m.name}</b><span>${m.blurb}</span>${best?`<em>${best}</em>`:""}</button>`}).join("");
+  const blocked=mode==="daily"&&dailyDone();
+  $("start").disabled=blocked;$("start").textContent=blocked?"Come back tomorrow":`Start ${MODES[mode].name}`;
+}
+$("modes").addEventListener("click",e=>{const b=e.target.closest(".mode");if(!b)return;mode=b.dataset.m;life.mode=mode;store.set(life);showLife();$("modes").querySelector(`[data-m="${mode}"]`).focus()});
+$("modes").addEventListener("keydown",e=>{if(!["ArrowRight","ArrowDown","ArrowLeft","ArrowUp"].includes(e.key))return;e.preventDefault();const ks=Object.keys(MODES),d=e.key==="ArrowRight"||e.key==="ArrowDown"?1:-1;mode=ks[(ks.indexOf(mode)+d+ks.length)%ks.length];life.mode=mode;store.set(life);showLife();$("modes").querySelector(`[data-m="${mode}"]`).focus()});
+
+function queue(){
+  if(mode==="daily"){let h=2166136261;for(const ch of todayKey())h=Math.imul(h^ch.charCodeAt(0),16777619);return shuffle(allIds(),seeded(h)).slice(0,7)}
+  let pool=allIds().filter(i=>!life.used.includes(i));
+  if(pool.length<12){life.used=[];pool=allIds()}
+  return shuffle(pool);
+}
+const cur=()=>{if(run.i>=run.ids.length)run.ids.push(...shuffle(allIds()));return cats[run.ids[run.i]]};
+const minTier=i=>i<3?1:i<6?2:i<10?3:4;
+function pickLetter(c){const n={};for(const it of c.items){const l=norm(it.name)[0];if(/[a-z]/.test(l))n[l]=(n[l]||0)+1}const ok=Object.keys(n).filter(l=>n[l]>=3);const from=ok.length?ok:Object.keys(n);return from[Math.floor(Math.random()*from.length)]}
+const lock=on=>{$("ans").disabled=$("submit").disabled=$("pass").disabled=!on};
+function ring(v,max){v=Math.max(0,v);$("secs").textContent=v;$("arc").style.strokeDashoffset=175.9*(1-v/max);$("arc").style.stroke=v<=5?"#ff6b6b":"#ffc36b"}
+function hud(){$("score").textContent=run.score;$("lives").innerHTML=run.M.lives?Array.from({length:run.M.lives},(_,i)=>`<i class="${i<run.lives?"":"x"}"></i>`).join(""):"";$("lives").setAttribute("aria-label",run.M.lives?`${run.lives} lives left`:"")}
+const say=(t,cls="")=>{$("msg").textContent=t;$("msg").className="msg "+cls};
+
+function startRun(){
+  if(mode==="daily"&&dailyDone())return;
+  const M=MODES[mode];
+  run={mode,M,ids:queue(),i:0,score:0,log:[],lives:M.lives||0,clock:M.total||0,busy:false};
+  stars=[];clearInterval(timer);$("sky").classList.remove("idle");
+  for(const id of["intro","summary","result"])$(id).classList.add("hide");
+  hud();if(reduce)draw();
+  if(M.total){ring(M.total,M.total);timer=setInterval(()=>{run.clock--;ring(run.clock,M.total);if(run.clock<=0)endRun()},1000)}
+  nextPrompt();
+  $("f").scrollIntoView({block:"end",behavior:"auto"});
+}
+function nextPrompt(){
+  const M=run.M,c=cur();
+  $("result").classList.add("hide");
+  run.letter=mode==="letter"?pickLetter(c):null;
+  run.min=mode==="survival"?minTier(run.i):0;
+  $("round").textContent=M.len?`Prompt ${run.i+1} of ${M.len}`:`Prompt ${run.i+1}`;
+  $("prompt").textContent=c.p;
+  $("sub").textContent=run.letter?`Starts with ${run.letter.toUpperCase()}`:run.min?`${TIERS[run.min].n} or rarer`:"";
+  lock(true);$("ans").value="";$("ans").focus();say("");run.busy=false;
+  if(!M.total){run.left=M.per;ring(run.left,M.per);clearInterval(timer);timer=setInterval(()=>{run.left--;ring(run.left,M.per);if(run.left<=0)finish(null,"Time's up")},1000)}
+}
+function finish(item,why){
+  if(!run||run.busy)return;run.busy=true;
+  const M=run.M,c=cur(),id=run.ids[run.i];
+  if(mode!=="daily"&&!life.used.includes(id))life.used.push(id);
+  let pts=item?TIERS[item.t].p:0,miss=!item,note="";
+  if(item&&run.min&&item.t<run.min){pts=0;miss=true;note=`Too common: this prompt needed ${TIERS[run.min].n} or rarer.`}
+  run.score+=pts;if(M.lives&&miss)run.lives--;
+  run.log.push({p:c.p,a:item?cap(item.name):why,t:item&&!(run.min&&item.t<run.min)?item.t:-1,real:item?item.t:-1,pts});
+  if(item){stars.push({t:item.t,label:cap(item.name)});if(stars.length>9)stars.shift();if(item.t===5)life.deep++;Jazz.chime(item.t)}
+  hud();if(reduce)draw();store.set(life);
+  if(M.total){run.i++;nextPrompt();say(item?`${cap(item.name)}: ${TIERS[item.t].n}, +${pts}`:"Passed","ok");return}
+  clearInterval(timer);lock(false);
+  const over=M.len?run.i+1>=M.len:run.lives<=0;
+  let pool=c.items;if(run.letter)pool=pool.filter(x=>norm(x.name)[0]===run.letter);
+  const common=pool.slice(0,3).map(x=>cap(x.name));
+  const rare=shuffle(pool.slice(3).filter(x=>x.t>=4)).slice(0,3).map(x=>cap(x.name));
+  const t=item?TIERS[item.t]:null;
+  $("result").innerHTML=`<div class="tier">${t?`<span class="dot" style="color:${t.c}"></span><h2>${esc(cap(item.name))}: ${t.n}</h2>`:`<h2>${esc(why)}</h2>`}<span class="p">+${pts}</span></div>
+   ${note?`<div class="got">${note}</div>`:""}${M.lives&&miss?`<div class="got">${run.lives?`Lost a life. ${run.lives} left.`:"Out of lives."}</div>`:""}
+   <div class="ex"><div>Most common${run.letter?` with ${run.letter.toUpperCase()}`:""}: <b>${common.map(esc).join(", ")}</b></div>${rare.length?`<div>Rare ones: <b>${rare.map(esc).join(", ")}</b></div>`:""}</div>
+   <div class="row"><button class="go" id="next">${over?"See results":"Next prompt"}</button></div>`;
+  $("result").classList.remove("hide");$("next").focus();
+  $("next").onclick=()=>{if(over)endRun();else{run.i++;nextPrompt()}};
+}
+function checkChallenges(){
+  const got=[],done=id=>{if(!life.ch[id]){life.ch[id]=1;got.push(id)}},hits=run.log.filter(l=>l.t>=0).length;
+  done("first");
+  if(life.deep>=1)done("deep1");if(life.deep>=10)done("deep10");
+  if((mode==="classic"||mode==="daily")&&run.score>=300)done("gold");
+  if((mode==="classic"||mode==="daily")&&run.score>=450)done("full");
+  if(mode==="classic"&&run.log.length===7&&run.log.every(l=>l.t>=1))done("nolight");
+  if(mode==="daily")done("daily");
+  if(mode==="blitz"&&hits>=8)done("blitz8");
+  if(mode==="blitz"&&run.score>=400)done("blitz400");
+  if(mode==="survival"&&run.log.length>=10)done("surv10");
+  if(mode==="letter"&&hits===7)done("letter7");
+  if(Object.keys(MODES).every(m=>life.played[m]))done("all");
+  return got.map(id=>CH.find(c=>c.id===id).n);
+}
+function endRun(){
+  if(!run||run.ended)return;run.ended=true;
+  clearInterval(timer);lock(false);$("result").classList.add("hide");$("ans").value="";say("");$("sub").textContent="";$("sky").classList.add("idle");
+  const M=run.M,prev=life.bests[mode]||0,isBest=run.score>prev;
+  life.runs++;life.played[mode]=(life.played[mode]||0)+1;if(isBest)life.bests[mode]=run.score;
+  if(mode==="daily")life.daily={date:todayKey(),score:run.score};
+  const got=checkChallenges();store.set(life);showLife();
+  const f=run.score/M.goal;
+  $("round").textContent=`${M.name} finished`;
+  $("prompt").textContent=f>=1?"Full sunrise":f>=.66?"Golden hour":f>=.33?"First light":"Still a little dark";
+  const sub=M.len?`out of ${M.len*100}`:M.total?`${run.log.filter(l=>l.t>=0).length} answers in ${M.total} seconds`:`${run.log.length} prompts survived`;
+  $("summary").innerHTML=`<div class="big">${run.score}</div><div style="color:var(--dim)">${M.name} · ${sub}${isBest&&prev?" · new best":""}</div>
+   ${got.length?`<div class="got">Challenge${got.length>1?"s":""} done: ${got.map(esc).join(", ")}</div>`:""}
+   <table>${run.log.map(l=>`<tr><td>${esc(l.p)}</td><td>${l.t>=0?`<span class="dot" style="color:${TIERS[l.t].c};display:inline-block;width:10px;height:10px;margin-right:8px"></span>`:""}${esc(l.a)}</td><td class="n">${l.pts}</td></tr>`).join("")}</table>
+   <div class="row">${mode!=="daily"?`<button class="go" id="again">Play again</button>`:""}<button id="modesBtn">Change mode</button><button id="copy">Copy result</button></div>`;
+  $("summary").classList.remove("hide");($("again")||$("modesBtn")).focus({preventScroll:true});$("sky").scrollIntoView({block:"start",behavior:reduce?"auto":"smooth"});
+  if($("again"))$("again").onclick=startRun;
+  $("modesBtn").onclick=()=>{$("summary").classList.add("hide");$("intro").classList.remove("hide");$("intro").scrollIntoView({block:"nearest"})};
+  $("copy").onclick=()=>{const txt=`Faintlight ${M.name}${mode==="daily"?" "+todayKey():""}: ${run.score}\n`+run.log.map(l=>l.t<0?"⚫":["⚪","🌕","🟡","🔵","🟣","🩷"][l.t]).join("");
+    navigator.clipboard.writeText(txt).then(()=>{$("copy").textContent="Copied"},()=>{$("copy").textContent="Copy blocked"})};
+}
+$("f").addEventListener("submit",e=>{
+  e.preventDefault();if(!run||run.busy||$("ans").disabled)return;
+  const v=$("ans").value.trim();if(!v)return;
+  const c=cur(),it=match(c,v);
+  if(!it){say(`“${v}” isn't on the list for this one. Try another.`,"bad");$("ans").select();return}
+  if(run.letter&&norm(v)[0]!==run.letter){say(`${cap(it.name)} fits, but it has to start with ${run.letter.toUpperCase()}.`,"bad");$("ans").select();return}
+  finish(it);
+});
+$("pass").onclick=()=>finish(null,"Passed");
+$("start").onclick=startRun;
+// Keep the sky and answer box on screen together when a phone keyboard opens
+if(window.visualViewport){const vv=visualViewport,fit=()=>{const kb=run&&!run.ended&&vv.height<innerHeight*.8;$("sky").classList.toggle("kb",kb);
+  if(kb){document.documentElement.style.setProperty("--kbh",Math.max(170,vv.height-$("f").offsetHeight-34)+"px");requestAnimationFrame(()=>$("sky").scrollIntoView({block:"start"}))}};
+  vv.addEventListener("resize",fit)}
+showLife();
+draw();
+}
+</script>
+</body>
+</html>
