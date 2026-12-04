@@ -21,6 +21,6 @@ Open `index.html` in a browser, or `npx serve .`
 
 ## Topics
 
-Pick a topic before you start: Everything, Movies & heroes (Marvel, Pixar, Disney, Star Wars), LEGO, or Everything else. Geography categories were removed.
+520 categories in all. Pick a topic before you start: Everything, Movies & heroes (Marvel, Pixar, Disney, Star Wars), LEGO, or Everything else. Geography categories were removed.
 
 Autocomplete suggests answers from two letters, ignores spaces and typos, matches any word in a name, and offers a "did you mean" when an answer is close.
