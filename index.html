@@ -70,7 +70,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .hide{display:none!important}
 .h{font:700 20px/1.2 Syne,sans-serif;margin:0 0 12px}
 .h span{font:500 15px Outfit,sans-serif;color:var(--dim);margin-left:6px}
-.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,168px),1fr));gap:10px}
+.modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}@media(max-width:700px){.modes{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:400px){.modes{grid-template-columns:minmax(0,1fr)}}
 .mode{display:block;text-align:left;padding:12px 14px;min-height:0;height:100%;border-radius:14px;background:rgba(255,255,255,.04);flex:none}
 .mode b{display:block;font:700 17px/1.2 Syne,sans-serif;margin-bottom:4px}
 .mode span{display:block;font:400 14px/1.4 Outfit,sans-serif;color:var(--dim)}
@@ -127,10 +127,21 @@ td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .bump{animation:bump .4s}
 @keyframes bump{40%{transform:scale(1.18)}}
 @media(max-width:600px){.alt{right:10px;top:76px;bottom:60px;width:5px}}
+body.s-idle #f,body.s-idle #msg,body.s-reveal #f,body.s-done #f,body.s-done #msg{display:none}
+body.s-play #chal,body.s-play .legend,body.s-reveal #chal,body.s-reveal .legend{display:none}
+.skygo{pointer-events:auto;margin-top:20px;min-height:54px;padding:0 30px;font-size:18px;border-radius:999px;box-shadow:0 10px 30px -8px rgba(255,170,90,.7)}
+body:not(.s-idle) .skygo{display:none}
+.blurb{margin-top:10px;max-width:38ch;color:var(--ink);opacity:.85;font-size:16px;text-shadow:0 1px 6px rgba(30,10,40,.8)}
+body:not(.s-idle) .blurb{display:none}
+.rank{margin-top:14px}
+.track{position:relative;height:8px;border-radius:8px;background:linear-gradient(90deg,#8f93ad,#e6e0c6 12%,#ffcf70 30%,#9fe8ff 50%,#c89bff 72%,#ff7aa8)}
+.track i{position:absolute;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:#fff;border:3px solid #2a1230;box-shadow:0 0 0 2px #fff,0 0 14px #fff;animation:slideIn .9s .15s cubic-bezier(.2,.9,.3,1.1) both}
+@keyframes slideIn{from{left:0}}
+.rl{display:flex;justify-content:space-between;margin-top:8px;font-size:13.5px;color:var(--dim)}.rl b{color:var(--ink);font-weight:600}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
-<body>
+<body class="s-idle">
 <main>
 <header>
   <h1>Faintlight <small>Unlimited</small></h1>
@@ -142,7 +153,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
   <div class="pts">Score<b id="score">0</b><div class="lives" id="lives" role="img"></div></div>
   <div class="ring" id="ring"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" fill="none" stroke="rgba(40,15,45,.55)" stroke-width="5"/><circle id="arc" cx="32" cy="32" r="28" fill="none" stroke="#ffc36b" stroke-width="5" stroke-linecap="round" stroke-dasharray="175.9" stroke-dashoffset="0"/></svg><span id="secs">25</span></div>
   <div class="alt" aria-hidden="true"><i id="altFill"></i><b id="altSun"></b></div>
-  <div class="hud"><div class="round" id="round">Before dawn</div><div class="prompt" id="prompt">Pick a mode below</div><div class="sub" id="sub"></div></div>
+  <div class="hud"><div class="round" id="round">Before dawn</div><div class="prompt" id="prompt">Pick a mode below</div><div class="sub" id="sub"></div><div class="blurb" id="blurb"></div><button class="go skygo" id="start">Start</button></div>
 </div>
 
 <form id="f" autocomplete="off">
@@ -158,7 +169,6 @@ td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
   <div class="modes" id="modes" role="radiogroup" aria-label="Game mode"></div>
   <div class="opts" id="opts"></div>
   <p class="rules">One answer per prompt. The most common answers score 10 and the rarest score 100. Wrong guesses cost nothing, so keep trying until the clock runs out. The higher you score, the higher the sun rises.</p>
-  <div class="row"><button class="go" id="start">Start</button></div>
 </div>
 
 <div class="card hide" id="result" role="region" aria-label="Result" aria-live="polite"></div>
@@ -419,6 +429,7 @@ function showLife(){
     const best=k==="daily"?((life.daily&&life.daily.date===todayKey()?`Done today: ${+life.daily.score||0}`:"Not played today")+(life.streak&&life.streakLast&&(life.streakLast===todayKey()||life.streakLast===prevKey(todayKey()))?` \u00b7 ${+life.streak||0}-day streak`:"")):(life.bests[k]?`Best ${+life.bests[k]||0}`:"");
     return`<button type="button" class="mode" role="radio" aria-checked="${k===mode}" data-m="${k}"><b>${m.name}</b><span>${m.blurb}</span>${best?`<em>${best}</em>`:""}</button>`}).join("");
   const blocked=mode==="daily"&&dailyDone();
+  if(document.body.classList.contains("s-idle")){$("round").textContent="Before dawn";$("prompt").textContent=MODES[mode].name;$("blurb").textContent=MODES[mode].blurb;$("sub").textContent=""}
   $("start").disabled=blocked;$("start").textContent=blocked?"Come back tomorrow":mode==="daily"&&dayKey!==todayKey()?"Play this day":`Start ${MODES[mode].name}`;
   $("opts").innerHTML=`<label class="opt"><input type="checkbox" id="help" ${life.help?"checked":""}>Spelling help: suggest answers after 3 letters</label>`+
     (mode==="daily"?`<label class="opt">Day <select id="day">${dayOpts()}</select></label>`:"")+
@@ -439,6 +450,7 @@ function pickLetter(c){const n={};for(const it of c.items){const l=norm(it.name)
 const lock=on=>{$("ans").disabled=$("submit").disabled=$("pass").disabled=!on};
 function ring(v,max){v=Math.max(0,v);$("secs").textContent=v;$("arc").style.strokeDashoffset=175.9*(1-v/max);$("arc").style.stroke=v<=5?"#ff6b6b":"#ffc36b";$("ring").classList.toggle("urgent",!reduce&&v<=5&&v>0&&run&&!run.ended&&!run.busy)}
 function hud(){tweenScore(run.pl?cp().score:run.score);meter();$("lives").innerHTML=run.M.lives?Array.from({length:run.M.lives},(_,i)=>`<i class="${i<run.lives?"":"x"}"></i>`).join(""):"";$("lives").setAttribute("aria-label",run.M.lives?`${run.lives} lives left`:"")}
+const setState=st=>{document.body.className="s-"+st};
 const say=(t,cls="")=>{$("msg").textContent=t;$("msg").className="msg "+cls};
 const replay=(el,c)=>{if(reduce)return;el.classList.remove(c);void el.offsetWidth;el.classList.add(c)};
 const shake=()=>{replay($("ans"),"shake");try{navigator.vibrate&&navigator.vibrate(40)}catch(e){}};
@@ -446,9 +458,10 @@ let shown=0,tw=0;
 function tweenScore(to){cancelAnimationFrame(tw);if(reduce){shown=to;$("score").textContent=to;return}const from=shown,t0=performance.now();if(to>from)replay($("score"),"bump");
   const step=t=>{const k=Math.min(1,(t-t0)/700),e=1-(1-k)**3;shown=Math.round(from+(to-from)*e);$("score").textContent=shown;if(k<1)tw=requestAnimationFrame(step)};tw=requestAnimationFrame(step)}
 function meter(){const f=dawnTarget();$("altFill").style.height=(f*100)+"%";$("altSun").style.bottom=(f*100)+"%"}
-function floatAt(x,y,txt,sub,col){if(reduce)return;const d=document.createElement("div");d.className="float";d.style.left=x+"px";d.style.top=y+"px";d.style.color=col;d.innerHTML=txt+(sub?`<small>${sub}</small>`:"");$("sky").appendChild(d);setTimeout(()=>d.remove(),1400)}
+function floatAt(x,y,txt,sub,col){if(reduce)return;const d=document.createElement("div");d.className="float";d.style.left=Math.min(Math.max(x,48),$("sky").clientWidth-48)+"px";d.style.top=y+"px";d.style.color=col;d.innerHTML=txt+(sub?`<small>${sub}</small>`:"");$("sky").appendChild(d);setTimeout(()=>d.remove(),1400)}
 
 function startRun(){
+  setState("play");
   if(mode==="daily"&&dailyDone())return;
   const M=MODES[mode];
   run={mode,M,ids:queue(),i:0,score:0,log:[],lives:M.lives||0,clock:M.total||0,busy:false,day:dayKey,turn:0,used:new Set(),pl:M.party?Array.from({length:life.np},(_,i)=>({n:`Player ${i+1}`,score:0})):null};
@@ -461,6 +474,7 @@ function startRun(){
   $("f").scrollIntoView({block:"end",behavior:"auto"});
 }
 function nextPrompt(){
+  setState("play");
   const M=run.M,c=cur();
   $("result").classList.add("hide");
   run.letter=mode==="letter"?pickLetter(c):null;
@@ -501,9 +515,11 @@ function finish(item,why){
   const t=item?TIERS[item.t]:null;
   $("result").innerHTML=run.pl?`<div class="tier"><h2>Round ${run.i+1}: ${esc(c.p)}</h2></div>${roundRows}`+tail():`<div class="tier">${t?`<span class="dot" style="color:${t.c}"></span><h2 class="${item.t===5?"shine":""}">${esc(cap(item.name))}: ${t.n}</h2>`:`<h2>${esc(why)}</h2>`}<span class="p">+${pts}</span></div>`+tail();
   function tail(){return`${note?`<div class="got">${note}</div>`:""}${M.lives&&miss?`<div class="got">${run.lives?`Lost a life. ${run.lives} left.`:"Out of lives."}</div>`:""}
+   ${item&&!run.pl?(()=>{const L=c.items.length,ix=c.items.indexOf(item);return`<div class="rank"><div class="track"><i style="left:${(ix/(L-1||1)*100).toFixed(1)}%"></i></div><div class="rl"><span>Common</span><span><b>#${ix+1}</b> of ${L} on the list</span><span>Rare</span></div></div>`})():""}
    <div class="ex"><div>Most common${run.letter?` with ${run.letter.toUpperCase()}`:""}: <b>${common.map(esc).join(", ")}</b></div>${rare.length?`<div>Rare ones: <b>${rare.map(esc).join(", ")}</b></div>`:""}</div>
    <div class="row"><button class="go" id="next">${over?"See results":run.pl?"Next round":"Next prompt"}</button></div>`}
-  $("result").classList.remove("hide");replay($("result"),"pop");$("next").focus();
+  setState("reveal");$("result").classList.remove("hide");replay($("result"),"pop");$("next").focus({preventScroll:true});
+  requestAnimationFrame(()=>{const r=$("result").getBoundingClientRect();if(r.bottom>innerHeight)$("result").scrollIntoView({block:"end",behavior:reduce?"auto":"smooth"})});
   $("next").onclick=()=>{if(over)endRun();else{run.i++;nextPrompt()}};
 }
 function checkChallenges(){
@@ -522,7 +538,7 @@ function checkChallenges(){
   return got.map(id=>CH.find(c=>c.id===id).n);
 }
 function endRun(){
-  if(!run||run.ended)return;run.ended=true;
+  if(!run||run.ended)return;run.ended=true;setState("done");
   clearInterval(timer);lock(false);$("result").classList.add("hide");$("ans").value="";say("");$("sugg").innerHTML="";$("sub").textContent="";$("sky").classList.add("idle");
   const M=run.M,prev=life.bests[mode]||0,isBest=run.score>prev;
   life.runs++;life.played[mode]=(life.played[mode]||0)+1;if(isBest)life.bests[mode]=run.score;
@@ -544,7 +560,7 @@ function endRun(){
    <div class="row">${mode!=="daily"?`<button class="go" id="again">Play again</button>`:""}<button id="modesBtn">Change mode</button><button id="copy">Share</button></div>`;
   $("summary").classList.remove("hide");($("again")||$("modesBtn")).focus({preventScroll:true});$("sky").scrollIntoView({block:"start",behavior:reduce?"auto":"smooth"});
   if($("again"))$("again").onclick=startRun;
-  $("modesBtn").onclick=()=>{$("summary").classList.add("hide");$("intro").classList.remove("hide");$("intro").scrollIntoView({block:"nearest"})};
+  $("modesBtn").onclick=()=>{$("summary").classList.add("hide");$("intro").classList.remove("hide");setState("idle");showLife();scrollTo({top:0,behavior:reduce?"auto":"smooth"})};
   $("copy").onclick=()=>{const txt=`Faintlight ${M.name}${mode==="daily"?" "+run.day:""}: ${run.score}\n`+run.log.map(l=>l.t<0?"\u26ab":["\u26aa","\ud83c\udf15","\ud83d\udfe1","\ud83d\udd35","\ud83d\udfe3","\ud83e\ude77"][l.t]).join("");
     share(txt,$("copy"))};
 }
