@@ -10,8 +10,9 @@ Single static page (`index.html`), no build step.
 - **Blitz**: 75 seconds on one clock
 - **Survival**: 3 lives; common answers stop counting as you go
 - **Letter lock**: answers must start with a given letter
+- **Party**: 2-6 players pass one device; same prompt, no repeats
 
-Also: 12 challenges, a generated jazz soundtrack (Web Audio), progress saved in localStorage.
+Also: spelling suggestions and did-you-mean confirmation, a 14-day Daily archive with streaks, share sheet, 12 challenges, a generated jazz soundtrack (Web Audio), progress saved in localStorage.
 
 Rarity tiers come from hand-ordered answer lists, not player data.
 
